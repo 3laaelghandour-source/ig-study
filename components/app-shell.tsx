@@ -5,7 +5,7 @@ import { upload } from "@vercel/blob/client";
 import { useLanguage } from "@/components/language-provider";
 import LibraryWorkspace from "@/components/library-workspace";
 import {
-  Activity, AudioLines, BookOpen, ChevronRight, File, FileImage, FileText,
+  Activity, AudioLines, BookOpen, ChevronRight, Clock3, File, FileImage, FileText,
   Folder, FolderOpen, HardDrive, Image as ImageIcon, LayoutDashboard, Library,
   LogOut, Menu, Moon, Music2, Plus, Search, Settings, Shield, Sun, StickyNote,
   Star, Trash2, UploadCloud, Users, Video, X, ArrowUpRight, RotateCcw, LockKeyhole
@@ -25,6 +25,7 @@ const nav = [
   {id:"overview",label:"Overview",icon:LayoutDashboard,group:"Workspace"},
   {id:"library",label:"My Library",icon:Library,group:"Workspace"},
   {id:"notes",label:"Notes",icon:StickyNote,group:"Content"},
+  {id:"recent",label:"Recently opened",icon:Clock3,group:"Content"},
   {id:"favorites",label:"Favorites",icon:Star,group:"Content"},
   {id:"members",label:"Members",icon:Users,group:"Manage"},
   {id:"trash",label:"Trash",icon:Trash2,group:"Manage"},
@@ -46,6 +47,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   const [levels,setLevels]=useState<Level[]>([]);
   const [terms,setTerms]=useState<Term[]>([]);
   const [files,setFiles]=useState<FileItem[]>([]);
+  const [recentFiles,setRecentFiles]=useState<FileItem[]>([]);
   const [notes,setNotes]=useState<Note[]>([]);
   const [stats,setStats]=useState({subjects:0,files:0,notes:0,bytes:0});
   const [activity,setActivity]=useState<ActivityItem[]>([]);
@@ -79,6 +81,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   const [uploadFolderId,setUploadFolderId]=useState<string|null>(null);
   const [uploadFolderLabel,setUploadFolderLabel]=useState("");
   const [uploadAcademicType,setUploadAcademicType]=useState("other");
+  const [uploadReplaceFileId,setUploadReplaceFileId]=useState<string|null>(null);
   const [uploadFiles,setUploadFiles]=useState<FileList|null>(null);
   const [uploadQueue,setUploadQueue]=useState<{name:string;status:"queued"|"uploading"|"done"|"error"}[]>([]);
   const [uploadStatus,setUploadStatus]=useState("");
@@ -144,9 +147,10 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   useEffect(()=>{if(section==="notes"&&selectedSubject)fetch("/api/notes?subjectId="+selectedSubject).then(r=>r.json()).then(d=>setNotes(d.notes||[])).catch(()=>setNotes([]));},[section,selectedSubject]);
   useEffect(()=>{if(section==="members"&&user.role==="owner")Promise.all([fetch("/api/users"),fetch("/api/invitations")]).then(async r=>{const a=await r[0].json(),b=await r[1].json();setMembers(a.users||[]);setInvites(b.invitations||[]);}).catch(()=>{});},[section,user.role]);
   useEffect(()=>{if(section==="trash")fetch("/api/trash").then(r=>r.json()).then(d=>setTrash(d.files||[])).catch(()=>setTrash([]));},[section]);
+  useEffect(()=>{if(section==="recent")fetch("/api/recent",{cache:"no-store"}).then(r=>r.json()).then(d=>setRecentFiles(d.files||[])).catch(()=>setRecentFiles([]));},[section]);
 
   const filtered=useMemo(()=>{
-    let list=files;
+    let list=section==="recent"?recentFiles:files;
     if(section==="audio")list=list.filter(f=>f.content_type.startsWith("audio/"));
     if(section==="images")list=list.filter(f=>f.content_type.startsWith("image/"));
     if(section==="library"){
@@ -158,7 +162,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     if(section==="favorites")list=list.filter(f=>f.is_favorite);
     if(search.trim()){const q=search.toLowerCase();list=list.filter(f=>(f.file_name||"").toLowerCase().includes(q)||(f.subject_name||"").toLowerCase().includes(q)||(f.level_name||"").toLowerCase().includes(q)||(f.term_name||"").toLowerCase().includes(q)||(f.folder_path||f.folder_name||"").toLowerCase().includes(q)||(f.description||"").toLowerCase().includes(q)||(f.tags||[]).some(tag=>tag.toLowerCase().includes(q)));}
     return list;
-  },[files,section,selectedLevel,selectedTerm,selectedSubject,academicKind,search]);
+  },[files,recentFiles,section,selectedLevel,selectedTerm,selectedSubject,academicKind,search]);
   const canUpload=user.role==="owner"||(user.role==="editor"&&user.can_upload);
   const open=(m:typeof modal)=>{setError("");if(m==="subject")setSubjectTermId(selectedTerm||terms[0]?.id||"");setModal(m);};
   const go=(s:string)=>{setSection(s);setSearch("");setMobileOpen(false);setError("");};
@@ -191,7 +195,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
           await upload(file.name,file,{
             access:"private",
             handleUploadUrl:"/api/upload",
-            clientPayload:JSON.stringify({subjectId:uploadSubject,folderId:uploadFolderId,fileName:file.name,academicType:uploadAcademicType})
+            clientPayload:JSON.stringify({subjectId:uploadSubject,folderId:uploadFolderId,fileName:file.name,academicType:uploadAcademicType,replaceFileId:uploadReplaceFileId})
           });
           uploaded++;
           setUploadQueue(queue=>queue.map((item,i)=>i===index?{...item,status:"done"}:item));
@@ -233,7 +237,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   async function updateAcademicType(id:string,academicType:string){const file=files.find(item=>item.id===id);if(!file)return;const r=await fetch("/api/files",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,subjectId:file.subject_id,academicType})});const d=await r.json().catch(()=>({}));if(!r.ok){setError(d.error||"Unable to update study type.");return;}setFiles(old=>old.map(item=>item.id===id?{...item,academic_type:academicType}:item));}
   async function restore(id:string){const r=await fetch("/api/trash",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(r.ok){setTrash(old=>old.filter(f=>f.id!==id));loadCore();}else setError("Unable to restore file.");}
   async function logout(){await fetch("/api/auth/logout",{method:"POST"});window.location.href="/login";}
-  function startUpload(folderId:string|null=null,folderLabel=""){
+  function startUpload(folderId:string|null=null,folderLabel="",replaceFileId:string|null=null,academicType="other"){
     const preferred=subjects.find(subject=>subject.id===selectedSubject);
     const fallback=preferred||subjects[0];
     const levelId=preferred?.level_id||selectedLevel||fallback?.level_id||levels[0]?.id||"";
@@ -241,16 +245,16 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     const subjectId=preferred?.id||subjects.find(subject=>subject.term_id===termId)?.id||"";
     setUploadLevel(levelId);setUploadTerm(termId);setUploadSubject(subjectId);
     setUploadFolderId(folderId);setUploadFolderLabel(folderLabel||(subjectId?(subjects.find(subject=>subject.id===subjectId)?.name||""):""));
-    setUploadFiles(null);setUploadQueue([]);setUploadAcademicType("other");setUploadStatus("");open("upload");
+    setUploadFiles(null);setUploadQueue([]);setUploadAcademicType(academicType);setUploadReplaceFileId(replaceFileId);setUploadStatus("");open("upload");
   }
 
-  const title=t(nav.find(n=>n.id===section)?.label||"Overview",({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",favorites:"المفضلة",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[section]||"نظرة عامة");
+  const title=t(nav.find(n=>n.id===section)?.label||"Overview",({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",recent:"الملفات الأخيرة",favorites:"المفضلة",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[section]||"نظرة عامة");
   const hello=user.name.split(" ")[0]||"there";
 
   return <div className="app-frame">
     <aside className={"sidebar "+(mobileOpen?"open":"")}>
       <div className="brand"><div className="brand-mark">iG</div><div><div className="brand-name">iG Study</div><div className="brand-sub">{t("Academic workspace","مساحة أكاديمية")}</div></div></div>
-      {["Workspace","Content","Manage"].map(group=><div key={group}><div className="nav-label">{t(group,group==="Workspace"?"مساحة العمل":group==="Content"?"المحتوى":"الإدارة")}</div><div className="nav-list">{nav.filter(n=>n.group===group&&(n.id!=="members"||user.role==="owner")).map(item=>{const I=item.icon;return <button key={item.id} className={"nav-link "+(section===item.id?"active":"")} onClick={()=>go(item.id)}><I size={17}/>{t(item.label,({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",favorites:"المفضلة",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[item.id]||item.label)}</button>;})}</div></div>)}
+      {["Workspace","Content","Manage"].map(group=><div key={group}><div className="nav-label">{t(group,group==="Workspace"?"مساحة العمل":group==="Content"?"المحتوى":"الإدارة")}</div><div className="nav-list">{nav.filter(n=>n.group===group&&(n.id!=="members"||user.role==="owner")).map(item=>{const I=item.icon;return <button key={item.id} className={"nav-link "+(section===item.id?"active":"")} onClick={()=>go(item.id)}><I size={17}/>{t(item.label,({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",recent:"الملفات الأخيرة",favorites:"المفضلة",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[item.id]||item.label)}</button>;})}</div></div>)}
       <div className="nav-spacer"/>
       <div className="sidebar-bottom"><div className="member-mini"><div className="avatar">{user.name.charAt(0).toUpperCase()}</div><div style={{minWidth:0,flex:1}}><div className="member-name">{user.name}</div><div className="member-role">{t(user.role,user.role==="owner"?"المالك":user.role==="editor"?"محرر":"مشاهد")}</div></div><button className="icon-btn" style={{width:30,height:30}} title={t("Sign out","تسجيل الخروج")} onClick={logout}><LogOut size={14}/></button></div><button className="nav-link" onClick={()=>setTheme(theme==="dark"?"light":"dark")}>{theme==="dark"?<Sun size={17}/>:<Moon size={17}/>}{t("Switch to "+(theme==="dark"?"light":"dark")+" mode","التبديل إلى الوضع "+(theme==="dark"?"الفاتح":"الداكن"))}</button></div>
     </aside>
@@ -262,7 +266,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
         {error&&<div className="inline-error workspace-error"><span>{language==="ar"?"حدث خطأ: "+error:error}</span><div><button className="text-link" onClick={()=>void loadCore()}>{t("Retry","إعادة المحاولة")}</button><button className="text-link" onClick={()=>setError("")}>{t("Dismiss","إخفاء")}</button></div></div>}
         {section==="overview"&&<><PageHeading eyebrow={t("Your workspace","مساحة العمل")} title={t("Good to see you, "+hello+".","مرحبًا بعودتك، "+hello+".")} description={t("Your college materials, neatly collected and ready when you need them.","مواد دراستك وملفاتك كلها منظمة وجاهزة وقت ما تحتاجها.")} right={<button className="secondary-btn" onClick={()=>loadCore()}><Activity size={14}/> {t("Refresh","تحديث")}</button>}/><div className="hero-card"><div className="hero-copy"><div className="hero-kicker">{t("A calmer way to study","طريقة أهدأ لتنظيم دراستك")}</div><h2 className="hero-title">{t("Your knowledge, in one place.","كل معرفتك في مكان واحد.")}</h2><div className="hero-description">{t("Keep every lecture, recording, image, and important thought organized in your private academic library.","نظّم المحاضرات والتسجيلات والصور وملاحظاتك داخل مكتبتك الأكاديمية الخاصة.")}</div></div><div className="hero-orb"><BookOpen size={37}/></div></div><div className="stats-grid"><Stat icon={BookOpen} label={t("Subjects","المواد")} value={String(stats.subjects)} foot={t("Organized study areas","مواد دراسية منظمة")}/><Stat icon={FileText} label={t("Files & media","الملفات والوسائط")} value={String(stats.files)} foot={t("Across your library","في مكتبتك")}/><Stat icon={StickyNote} label={t("Notes","الملاحظات")} value={String(stats.notes)} foot={t("Saved knowledge","ملاحظاتك المحفوظة")}/><Stat icon={HardDrive} label={t("Storage used","المساحة المستخدمة")} value={bytes(stats.bytes)} foot={t("Expandable cloud storage","تخزين سحابي قابل للتوسع")}/></div><div className="section-row"><div><div className="section-title">{t("Your subjects","موادك الدراسية")}</div><div className="section-subtitle">{t("Jump back into a study area","ارجع بسرعة إلى أي مادة")}</div></div>{user.role==="owner"&&<button className="text-link" onClick={()=>open("subject")}>{t("+ Add subject","إضافة مادة")}</button>}</div>{subjects.length?<div className="subject-grid">{subjects.slice(0,6).map(s=><button className="subject-card" key={s.id} onClick={()=>{setSelectedSubject(s.id);go("library");}}><div className="subject-icon"><FolderOpen size={18}/></div><div className="subject-name">{s.name}</div><div className="subject-meta"><span>{s.file_count||0} {t("files","ملف")}</span><span>{t("Open","فتح")} <ArrowUpRight size={11}/></span></div></button>)}</div>:<Empty icon={Library} title={t("Your library is ready","مكتبتك جاهزة")} text={t("Create your first subject to start organizing lectures, images, audio, and notes.","أنشئ أول مادة لتبدأ تنظيم المحاضرات والصور والتسجيلات والملاحظات.")} action={user.role==="owner"?()=>open("subject"):undefined} actionLabel={t("Create first subject","إنشاء أول مادة")}/>}<div className="split-grid" style={{marginTop:25}}><div className="panel"><div className="panel-head"><span className="panel-title">{t("Recent files","أحدث الملفات")}</span><button className="text-link" onClick={()=>go("library")}>{t("View library","عرض المكتبة")}</button></div><div className="file-list">{files.slice(0,5).map(f=><FileRow language={language} key={f.id} item={f} onOpen={()=>window.open("/api/files/stream?pathname="+encodeURIComponent(f.pathname),"_blank")} onDelete={()=>trashFile(f.id)}/>) }{!files.length&&<div style={{padding:16}}><Empty icon={File} title={t("No files yet","لا توجد ملفات بعد")} text={t("Uploaded material will appear here.","ستظهر الملفات التي ترفعها هنا.")}/></div>}</div></div><div className="panel"><div className="panel-head"><span className="panel-title">{t("Recent activity","النشاط الأخير")}</span><Activity size={15}/></div><div className="panel-body">{activity.length?activity.slice(0,7).map((a,i)=><div className="activity-item" key={i}><span className="activity-dot"/><span className="activity-text"><b>{a.user_name||"A member"}</b> {activityLabel(a.action,language)}{a.details?.name?" · "+a.details.name:""}</span><span className="activity-time">{ago(a.created_at,language)}</span></div>):<p className="muted" style={{fontSize:11}}>{t("Activity appears here as your team works.","سيظهر النشاط هنا أثناء استخدام الفريق.")}</p>}</div></div></div></>}
 
-        {(section==="library"||section==="favorites")&&<LibraryWorkspace
+        {(section==="library"||section==="favorites"||section==="recent")&&<LibraryWorkspace
           language={language}
           t={t}
           levels={levels}
@@ -275,6 +279,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
           fileKind={fileKind}
           academicKind={academicKind}
           favoritesOnly={section==="favorites"}
+          recentOnly={section==="recent"}
           canManage={user.role==="owner"}
           canUpload={canUpload}
           onLevelChange={id=>{setSelectedLevel(id);setSelectedTerm("");setSelectedSubject("");}}
