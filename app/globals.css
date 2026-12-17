@@ -204,3 +204,41 @@ a { color: inherit; text-decoration: none; }
   .page-title { font-size:24px; }
   .hero-orb { display:none; }
 }
+
+
+/* Arabic / RTL refinements */
+html[dir="rtl"] body { direction: rtl; }
+html[dir="rtl"] .sidebar { border-right: 0; border-left: 1px solid var(--line); }
+html[dir="rtl"] .nav-link { text-align: right; }
+html[dir="rtl"] .search-box { direction: rtl; }
+html[dir="rtl"] .search-box input { text-align: right; }
+html[dir="rtl"] .breadcrumb { direction: rtl; }
+html[dir="rtl"] .file-row, html[dir="rtl"] .member-mini { direction: rtl; }
+html[dir="rtl"] .file-info { text-align: right; }
+html[dir="rtl"] .page-heading, html[dir="rtl"] .section-row { direction: rtl; }
+html[dir="rtl"] .subject-card { text-align: right; }
+html[dir="rtl"] .modal, html[dir="rtl"] .auth-card { text-align: right; }
+html[dir="rtl"] .field-input, html[dir="rtl"] .field-textarea, html[dir="rtl"] .filter-select { text-align: right; }
+html[dir="rtl"] .modal-actions { flex-direction: row-reverse; }
+html[dir="rtl"] .auth-side { border-right: 0; border-left: 1px solid var(--line); }
+html[dir="rtl"] .sidebar { right: 0; left: auto; }
+html[dir="rtl"] .sidebar.open { transform: translateX(0); }
+.auth-main { position: relative; }
+.auth-locale { position: absolute; top: 22px; right: 24px; z-index: 2; }
+html[dir="rtl"] .auth-locale { right: auto; left: 24px; }
+.owner-setup-prompt { display:flex; gap:11px; align-items:flex-start; padding:13px; margin-top:19px; border:1px solid var(--line); border-radius:12px; background:var(--panel-2); }
+.owner-setup-icon { width:32px; height:32px; flex:0 0 32px; display:grid; place-items:center; border-radius:10px; color:var(--blue); background:var(--bluebg); }
+.owner-setup-copy { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.owner-setup-copy b { font-size:12px; }
+.owner-setup-copy span { font-size:10px; color:var(--muted); line-height:1.55; }
+.owner-setup-copy a { color:var(--blue); font-size:11px; font-weight:800; width:max-content; }
+.bootstrap-help { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:10px; background:var(--panel-2); padding:10px 11px; margin:3px 0 14px; }
+.bootstrap-help-icon { color:var(--blue); flex:0 0 auto; margin-top:2px; }
+.bootstrap-help p { color:var(--muted); font-size:10px; line-height:1.7; margin:0; }
+html[dir="rtl"] .bootstrap-help { direction:rtl; }
+@media (max-width:760px) {
+  html[dir="rtl"] .sidebar { right:0; left:auto; transform:translateX(102%); }
+  html[dir="rtl"] .sidebar.open { transform:translateX(0); }
+  .auth-locale { top:15px; right:15px; }
+  html[dir="rtl"] .auth-locale { right:auto; left:15px; }
+}
