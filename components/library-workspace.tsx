@@ -705,7 +705,7 @@ export default function LibraryWorkspace(props: Props) {
             <button className="icon-btn" type="submit" disabled={folderBusy || !renameDraft.trim()} title={t("Save", "حفظ")}><Plus size={13}/></button>
             <button className="icon-btn" type="button" onClick={() => setRenamingFolderId("")} title={t("Cancel", "إلغاء")}><X size={13}/></button>
           </form>}
-        </div>)}</div> : <div className="folder-empty"><Folder size={18}/>{t("No folders here yet. Add one to create your own sections.", "مفيش تقسيمات هنا لسه. أضف تقسيمًا جديدًا لتنظيم المادة.")}</div>}
+        </div>)}</div> : <div className="folder-empty"><Folder size={18}/>{controlMode ? t("No folders here yet. Add one to create your own sections.", "مفيش تقسيمات هنا لسه. أضف تقسيمًا جديدًا لتنظيم المادة.") : t("No folders have been added to this subject yet.", "لم تتم إضافة تقسيمات لهذه المادة بعد.")}</div>}
       <div className="folder-footer-note">{controlMode ? (activeFolderId ? t("New subfolders will be created inside the current folder.", "أي تقسيم جديد هيتعمل داخل المجلد المفتوح حاليًا.") : t("Folders belong to this subject only. You can create as many nested levels as you need.", "كل التقسيمات دي خاصة بالمادة دي، وتقدر تعمل مستويات فرعية براحتك.")) : t("Select a folder to browse its files. No changes can be made from the library.", "اختار مجلد لعرض ملفاته. المكتبة لا تسمح بالتعديل.")}</div>
     </section>}
 
