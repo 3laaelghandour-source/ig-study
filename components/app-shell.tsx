@@ -238,8 +238,8 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   async function updateAcademicType(id:string,academicType:string){const file=files.find(item=>item.id===id);if(!file)return;const r=await fetch("/api/files",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,subjectId:file.subject_id,academicType})});const d=await r.json().catch(()=>({}));if(!r.ok){setError(d.error||"Unable to update study type.");return;}setFiles(old=>old.map(item=>item.id===id?{...item,academic_type:academicType}:item));}
   async function restore(id:string){const r=await fetch("/api/trash",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(r.ok){setTrash(old=>old.filter(f=>f.id!==id));loadCore();}else setError("Unable to restore file.");}
   async function logout(){await fetch("/api/auth/logout",{method:"POST"});window.location.href="/login";}
-  function startUpload(folderId:string|null=null,folderLabel="",replaceFileId:string|null=null,academicType="other"){
-    const preferred=subjects.find(subject=>subject.id===selectedSubject);
+  function startUpload(folderId:string|null=null,folderLabel="",replaceFileId:string|null=null,academicType="other",targetSubjectId:string|null=null){
+    const preferred=subjects.find(subject=>subject.id===(targetSubjectId||selectedSubject));
     const fallback=preferred||subjects[0];
     const levelId=preferred?.level_id||selectedLevel||fallback?.level_id||levels[0]?.id||"";
     const termId=preferred?.term_id||selectedTerm||fallback?.term_id||terms.find(term=>term.level_id===levelId)?.id||"";
