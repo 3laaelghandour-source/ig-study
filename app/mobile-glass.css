@@ -1,0 +1,61 @@
+/* iG Study: phone only. Light liquid glass + library order. */
+@media (max-width: 720px) {
+  html, body { overflow-x: clip; }
+  html[data-theme] { --lg-bg: rgba(255,255,255,.055); --lg-line: rgba(255,255,255,.13); --lg-shine: rgba(255,255,255,.14); }
+  html[data-theme="light"] { --lg-bg: rgba(255,255,255,.6); --lg-line: rgba(20,30,60,.1); --lg-shine: rgba(255,255,255,.9); }
+
+  /* Glass surfaces */
+  html body :is(.library-filter-panel, .subject-folders, .library-results, .subject-directory-card, .file-row, .folder-card) {
+    background: var(--lg-bg);
+    border: 1px solid var(--lg-line);
+    box-shadow: inset 0 1px 0 var(--lg-shine), 0 6px 18px rgba(0,0,0,.1);
+    border-radius: 18px;
+  }
+  /* Blur only the large containers, to stay smooth on phones */
+  html body :is(.library-filter-panel, .subject-folders) {
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  /* Library order: subjects first, then filters, then content */
+  html body .library-workspace { display: flex; flex-direction: column; min-width: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html body .library-workspace > * { min-width: 0; }
+  html body .library-workspace > .library-filter-panel { order: 1; position: relative; z-index: 5; padding: 12px; }
+  html body .library-workspace > :is(.subject-folders, .library-results-heading, .library-results) { order: 2; }
+
+  /* Less text on top */
+  html body .library-workspace :is(.page-description, .library-filter-copy .section-subtitle, .folder-footer-note) { display: none; }
+  html body .library-workspace .page-title { font-size: 24px; }
+
+  /* Subjects: two-column tiles */
+  html body .subject-directory-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  html body .subject-directory-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; min-height: 124px; text-align: start; }
+  html body .subject-directory-copy { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  html body .subject-directory-arrow { display: none; }
+
+  /* Filters */
+  html body .library-hierarchy-picker { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  html body .library-filter-controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  html body .library-path { flex-wrap: wrap; }
+
+  /* Files */
+  html body .folder-grid, html body .file-list.file-card-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  html body .library-results { padding: 8px; }
+  html body .file-list .file-row { display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px; }
+  html body .file-list .file-info { flex: 1 1 calc(100% - 60px); min-width: 0; text-align: start; }
+  html body .file-list .file-name, html body .file-list .file-meta { white-space: normal; overflow-wrap: anywhere; }
+
+  /* Sizes: easy taps, no iOS zoom on focus */
+  html body .library-workspace .icon-btn { width: 40px !important; height: 40px !important; }
+  html body .library-workspace :is(.primary-btn, .secondary-btn, .danger-btn, .library-view-switch button) { min-height: 40px; }
+  html body :is(.field-input, .field-textarea) { font-size: 16px; }
+  html body .library-workspace :is(.file-meta, .section-subtitle, .subject-directory-copy small, .subject-directory-files) { font-size: 12px; }
+}
+
+@media (max-width: 340px) {
+  html body .subject-directory-grid, html body .library-filter-controls { grid-template-columns: minmax(0,1fr); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html body :is(.library-filter-panel, .subject-folders) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
