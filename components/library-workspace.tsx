@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight, AudioLines, BookOpen, File, FileImage, FileText,
   FolderOpen, Image as ImageIcon, Layers3, Pencil, Plus, RefreshCw,
-  Trash2, UploadCloud, Video, X
+  Trash2, UploadCloud, Video
 } from "lucide-react";
 
 type Level = { id: string; name: string; sort_order: number; term_count?: number };
