@@ -8,13 +8,30 @@ export async function GET(request: Request) {
   try {
     const user = await requireUser();
     const subjectId = new URL(request.url).searchParams.get("subjectId");
+    const folderPathCte = `WITH RECURSIVE folder_paths AS (
+      SELECT id, subject_id, parent_id, name::text AS path
+      FROM folders
+      WHERE parent_id IS NULL
+      UNION ALL
+      SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
+      FROM folders child
+      JOIN folder_paths parent ON parent.id = child.parent_id
+    ) `;
+
     let rows;
     if (subjectId) {
       rows = await hasSubjectAccess(user, subjectId, "view")
-        ? await db()`SELECT f.*, s.name AS subject_name, fo.name AS folder_name, s.term_id,
+        ? await db()`WITH RECURSIVE folder_paths AS (
+            SELECT id, subject_id, parent_id, name::text AS path FROM folders WHERE parent_id IS NULL
+            UNION ALL
+            SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
+            FROM folders child JOIN folder_paths parent ON parent.id=child.parent_id
+          )
+          SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path, s.term_id,
             t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
           FROM files f JOIN subjects s ON s.id=f.subject_id
           LEFT JOIN folders fo ON fo.id=f.folder_id
+          LEFT JOIN folder_paths fp ON fp.id=f.folder_id
           LEFT JOIN academic_terms t ON t.id=s.term_id
           LEFT JOIN study_levels l ON l.id=t.level_id
           LEFT JOIN users u ON u.id=f.uploaded_by
@@ -22,20 +39,34 @@ export async function GET(request: Request) {
           ORDER BY f.created_at DESC LIMIT 500`
         : [];
     } else if (user.role === "owner") {
-      rows = await db()`SELECT f.*, s.name AS subject_name, fo.name AS folder_name, s.term_id,
+      rows = await db()`WITH RECURSIVE folder_paths AS (
+          SELECT id, subject_id, parent_id, name::text AS path FROM folders WHERE parent_id IS NULL
+          UNION ALL
+          SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
+          FROM folders child JOIN folder_paths parent ON parent.id=child.parent_id
+        )
+        SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path, s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
         LEFT JOIN folders fo ON fo.id=f.folder_id
+        LEFT JOIN folder_paths fp ON fp.id=f.folder_id
         LEFT JOIN academic_terms t ON t.id=s.term_id
         LEFT JOIN study_levels l ON l.id=t.level_id
         LEFT JOIN users u ON u.id=f.uploaded_by
         WHERE f.is_deleted=FALSE ORDER BY f.created_at DESC LIMIT 500`;
     } else {
-      rows = await db()`SELECT f.*, s.name AS subject_name, fo.name AS folder_name, s.term_id,
+      rows = await db()`WITH RECURSIVE folder_paths AS (
+          SELECT id, subject_id, parent_id, name::text AS path FROM folders WHERE parent_id IS NULL
+          UNION ALL
+          SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
+          FROM folders child JOIN folder_paths parent ON parent.id=child.parent_id
+        )
+        SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path, s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
         JOIN subject_memberships m ON m.subject_id=f.subject_id
         LEFT JOIN folders fo ON fo.id=f.folder_id
+        LEFT JOIN folder_paths fp ON fp.id=f.folder_id
         LEFT JOIN academic_terms t ON t.id=s.term_id
         LEFT JOIN study_levels l ON l.id=t.level_id
         LEFT JOIN users u ON u.id=f.uploaded_by
