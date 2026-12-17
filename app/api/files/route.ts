@@ -19,7 +19,7 @@ export async function GET(request: Request) {
           )
           SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
             EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
-            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE) ELSE 0 END AS duplicate_count,
+            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE AND dup.subject_id=f.subject_id) ELSE 0 END AS duplicate_count,
             s.term_id,
             t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
           FROM files f JOIN subjects s ON s.id=f.subject_id
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
         )
         SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
             EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
-            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE) ELSE 0 END AS duplicate_count,
+            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE AND dup.subject_id=f.subject_id) ELSE 0 END AS duplicate_count,
             s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
         )
         SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
             EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
-            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE) ELSE 0 END AS duplicate_count,
+            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE AND dup.subject_id=f.subject_id) ELSE 0 END AS duplicate_count,
             s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
