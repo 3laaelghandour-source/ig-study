@@ -5,8 +5,8 @@ import { upload } from "@vercel/blob/client";
 import { useLanguage } from "@/components/language-provider";
 import LibraryWorkspace from "@/components/library-workspace";
 import {
-  Activity, AudioLines, BookOpen, ChevronRight, Clock3, File, FileImage, FileText,
-  Folder, FolderOpen, HardDrive, Image as ImageIcon, LayoutDashboard, Library,
+  Activity, BookOpen, ChevronRight, Clock3, File, FileImage, FileText,
+  Folder, FolderOpen, HardDrive, LayoutDashboard, Library,
   LogOut, Menu, Moon, Music2, Pencil, Plus, Search, Settings, Shield, Sun, StickyNote,
   Star, Trash2, UploadCloud, Users, Video, X, ArrowUpRight, RotateCcw, LockKeyhole
 } from "lucide-react";

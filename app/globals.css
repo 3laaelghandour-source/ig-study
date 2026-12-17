@@ -2084,3 +2084,28 @@ html, body {
     margin-inline-start: auto;
   }
 }
+
+
+/* Dedicated controls area: keep management visually separate from browsing. */
+.control-subject-picker {
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.control-subject-picker .library-filter-field {
+  max-width: 520px;
+  margin: 0;
+}
+.control-upload-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  margin: 14px 0;
+}
+.control-upload-panel > div { min-width: 0; }
+.control-upload-panel p { margin: 5px 0 0; }
+@media (max-width: 640px) {
+  .control-upload-panel { align-items: stretch; flex-direction: column; }
+  .control-upload-panel .primary-btn { width: 100%; justify-content: center; }
+}
