@@ -191,7 +191,7 @@ export default function LibraryWorkspace(props: Props) {
   );
   const duplicateNameCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    filesInFolder.forEach(file => {
+    files.forEach(file => {
       const key = file.file_name.trim().normalize("NFKC").toLocaleLowerCase();
       counts.set(key, (counts.get(key) || 0) + 1);
     });
