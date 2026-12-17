@@ -40,6 +40,7 @@ type Props = {
   academicKind: string;
   favoritesOnly: boolean;
   recentOnly: boolean;
+  controlMode: boolean;
   canManage: boolean;
   canEdit: boolean;
   canUpload: boolean;
@@ -110,7 +111,7 @@ function folderDisplayName(folderId: string, folders: FolderItem[]) {
 export default function LibraryWorkspace(props: Props) {
   const {
     language, t, levels, terms, subjects, files, selectedLevel, selectedTerm,
-    selectedSubject, fileKind, academicKind, favoritesOnly, recentOnly, canManage, canEdit, canUpload, canUploadHere, search, onSearchChange, onLevelChange, onTermChange,
+    selectedSubject, fileKind, academicKind, favoritesOnly, recentOnly, controlMode, canManage, canEdit, canUpload, canUploadHere, search, onSearchChange, onLevelChange, onTermChange,
     onSubjectChange, onFileKindChange, onAcademicKindChange, onToggleFavorite, onAcademicTypeChange,
     onUpload, onRefresh, onOpenFile, onDeleteFile
   } = props;
@@ -553,16 +554,16 @@ export default function LibraryWorkspace(props: Props) {
   return <div className="library-workspace">
     <div className="page-heading">
       <div>
-        <div className="eyebrow">{t("The collection", "المكتبة الأكاديمية")}</div>
-        <h1 className="page-title">{favoritesOnly ? t("Favorites", "المفضلة") : recentOnly ? t("Recently opened", "الملفات الأخيرة") : t("My Library", "مكتبتي")}</h1>
-        <p className="page-description">{favoritesOnly ? t("Your saved study files, all in one place.", "الملفات الدراسية التي حفظتها في مكان واحد.") : recentOnly ? t("Quickly return to the material you opened recently.", "ارجع بسرعة للملفات اللي فتحتها مؤخرًا.") : t("Everything in one library, organized by level, semester, and subject.", "كل ملفاتك في مكتبة واحدة، مرتبة حسب المستوى والفصل الدراسي والمادة.")}</p>
+        <div className="eyebrow">{controlMode ? t("Workspace management", "إدارة مساحة العمل") : t("The collection", "المكتبة الأكاديمية")}</div>
+        <h1 className="page-title">{controlMode ? t("Control panel", "لوحة التحكم") : favoritesOnly ? t("Favorites", "المفضلة") : recentOnly ? t("Recently opened", "الملفات الأخيرة") : t("My Library", "مكتبتي")}</h1>
+        <p className="page-description">{controlMode ? t("Manage study structure, folders, and file organization separately from the library.", "تحكم في الهيكل الدراسي والمجلدات وتنظيم الملفات بعيدًا عن المكتبة.") : favoritesOnly ? t("Your saved study files, all in one place.", "الملفات الدراسية التي حفظتها في مكان واحد.") : recentOnly ? t("Quickly return to the material you opened recently.", "ارجع بسرعة للملفات اللي فتحتها مؤخرًا.") : t("Everything in one library, organized by level, semester, and subject.", "كل ملفاتك في مكتبة واحدة، مرتبة حسب المستوى والفصل الدراسي والمادة.")}</p>
       </div>
       <div className="library-heading-actions">
         <button className="secondary-btn" type="button" onClick={() => void onRefresh()}><RefreshCw size={14}/>{t("Refresh", "تحديث")}</button>
       </div>
     </div>
 
-    <section className="library-filter-panel">
+    {!controlMode && <section className="library-filter-panel">
       <div className="library-filter-heading">
         <div className="library-section-icon"><Layers3 size={17}/></div>
         <div>
@@ -613,9 +614,9 @@ export default function LibraryWorkspace(props: Props) {
         </div>
         <button className="text-link" type="button" onClick={() => { onLevelChange(""); onTermChange(""); onSubjectChange(""); onFileKindChange("all"); onAcademicKindChange("all"); onSearchChange(""); }}>{t("Clear filters", "مسح التصفية والبحث")}</button>
       </div>}
-    </section>
+    </section>}
 
-    {canManage && !favoritesOnly && !recentOnly && <details className="library-manager">
+    {controlMode && canManage && !favoritesOnly && !recentOnly && <details className="library-manager" open>
       <summary>
         <div className="library-section-icon"><Pencil size={16}/></div>
         <div className="library-manager-summary">
@@ -666,7 +667,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>
     </details>}
 
-    {selectedSubject && !favoritesOnly && !recentOnly && <section className="subject-folders panel">
+    {controlMode && selectedSubject && !favoritesOnly && !recentOnly && <section className="subject-folders panel">
       <div className="subject-folders-head">
         <div>
           <b><Folder size={15}/> {t("Subject folders", "مجلدات المادة")}</b>
@@ -705,6 +706,7 @@ export default function LibraryWorkspace(props: Props) {
       <div className="folder-footer-note">{activeFolderId ? t("New subfolders will be created inside the current folder.", "أي تقسيم جديد هيتعمل داخل المجلد المفتوح حاليًا.") : t("Folders belong to this subject only. You can create as many nested levels as you need.", "كل التقسيمات دي خاصة بالمادة دي، وتقدر تعمل مستويات فرعية براحتك.")}</div>
     </section>}
 
+    {!controlMode && <>
     <div className="library-results-heading">
       <div><b>{favoritesOnly ? t("Saved files", "الملفات المحفوظة") : recentOnly ? t("Recently opened files", "الملفات المفتوحة مؤخرًا") : t("Library contents", "محتويات المكتبة")}</b><span>{favoritesOnly ? t("Personal favorites", "مفضلاتك الشخصية") : recentOnly ? t("Your last opened study files", "آخر ملفات فتحتها") : selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
       <span className="pill">{visibleFileSet.length} {t("items", "عنصر")}</span>
@@ -768,7 +770,8 @@ export default function LibraryWorkspace(props: Props) {
         </div>
       </div>}
     </section>
-    {detailsFile && <div className="preview-backdrop details-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailsFile(null); }}>
+    </>}
+    {!controlMode && detailsFile && <div className="preview-backdrop details-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailsFile(null); }}>
       <section className="details-dialog" role="dialog" aria-modal="true" aria-label={t("File details", "تفاصيل الملف")}>
         <header className="preview-head"><div><b>{detailsFile.file_name}</b><small>{detailsFile.subject_name} · {formatBytes(detailsFile.size_bytes)} · {detailsFile.content_type}</small></div><button className="icon-btn" type="button" onClick={() => setDetailsFile(null)} aria-label={t("Close details", "إغلاق التفاصيل")}><X size={15}/></button></header>
         <form className="details-form" onSubmit={saveDetails}>
@@ -790,7 +793,7 @@ export default function LibraryWorkspace(props: Props) {
         </section>
       </section>
     </div>}
-    {previewFile && <div className="preview-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setPreviewFile(null); }}>
+    {!controlMode && previewFile && <div className="preview-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setPreviewFile(null); }}>
       <section className="preview-dialog" role="dialog" aria-modal="true" aria-label={t("File preview", "معاينة الملف")}>
         <header className="preview-head"><div><b>{previewFile.file_name}</b><small>{formatBytes(previewFile.size_bytes)} · {previewFile.content_type}</small></div><div className="preview-actions"><button className="secondary-btn" type="button" onClick={() => onOpenFile(previewFile)}>{t("Open separately", "فتح منفصلًا")}</button><button className="icon-btn" type="button" onClick={() => setPreviewFile(null)} aria-label={t("Close preview", "إغلاق المعاينة")}><X size={15}/></button></div></header>
         <div className="preview-stage">
