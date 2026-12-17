@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Archive, ArrowUpRight, AudioLines, BookOpen, ChevronRight, File, FileImage, FileText,
-  Folder, FolderOpen, FolderPlus, Image as ImageIcon, Layers3, Pencil, Plus, RefreshCw,
+  Folder, FolderOpen, FolderPlus, Layers3, Pencil, Plus, RefreshCw,
   Trash2, UploadCloud, Video, X
 } from "lucide-react";
 
@@ -72,13 +72,13 @@ function fileCategory(file: FileItem) {
   const type = (file.content_type || "").toLowerCase();
   const name = (file.file_name || "").toLowerCase();
   if (type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
-  if (type.startsWith("image/") || /\\.(png|jpe?g|webp|gif|bmp|svg|tiff?)$/.test(name)) return "images";
-  if (type.startsWith("audio/") || /\\.(mp3|m4a|wav|ogg|aac|flac|wma)$/.test(name)) return "audio";
-  if (type.startsWith("video/") || /\\.(mp4|webm|mov|mkv|avi|m4v)$/.test(name)) return "video";
-  if (type.includes("zip") || type.includes("compressed") || /\\.(zip|rar|7z|tar|gz)$/.test(name)) return "archives";
+  if (type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|svg|tiff?)$/.test(name)) return "images";
+  if (type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|aac|flac|wma)$/.test(name)) return "audio";
+  if (type.startsWith("video/") || /\.(mp4|webm|mov|mkv|avi|m4v)$/.test(name)) return "video";
+  if (type.includes("zip") || type.includes("compressed") || /\.(zip|rar|7z|tar|gz)$/.test(name)) return "archives";
   if (type.includes("word") || type.includes("document") || type.includes("spreadsheet") ||
       type.includes("excel") || type.includes("powerpoint") || type.startsWith("text/") ||
-      /\\.(docx?|xlsx?|pptx?|rtf|txt|odt|ods|odp|csv)$/.test(name)) return "documents";
+      /\.(docx?|xlsx?|pptx?|rtf|txt|odt|ods|odp|csv)$/.test(name)) return "documents";
   return "other";
 }
 
