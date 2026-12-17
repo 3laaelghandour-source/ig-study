@@ -364,7 +364,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>
       <div className="library-heading-actions">
         <button className="secondary-btn" type="button" onClick={() => void onRefresh()}><RefreshCw size={14}/>{t("Refresh", "تحديث")}</button>
-        {canUpload && <button className="primary-btn" type="button" onClick={onUpload}><UploadCloud size={15}/>{t("Upload files", "رفع ملفات")}</button>}
+        {canUpload && <button className="primary-btn" type="button" onClick={uploadToCurrentFolder}><UploadCloud size={15}/>{t("Upload files", "رفع ملفات")}</button>}
       </div>
     </div>
 
