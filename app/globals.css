@@ -1070,3 +1070,301 @@ html[dir="rtl"]:root:not([data-theme="light"]) .nav-link.active {
   .details-form-actions > button { width:100%; justify-content:center; }
   .version-history { padding:11px 12px 14px; }
 }
+
+/* iG Study — visible Liquid Glass system refresh */
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #070e19;
+  --panel: rgba(16, 27, 44, .72);
+  --panel-2: rgba(21, 36, 57, .68);
+  --panel-3: rgba(31, 49, 74, .72);
+  --line: rgba(190, 214, 248, .17);
+  --text: #f1f6ff;
+  --muted: #97a9c1;
+  --soft: #c7d4e7;
+  --blue: #91bdff;
+  --blue-2: #c9e0ff;
+  --blue-bg: rgba(106, 166, 250, .16);
+  --shadow: 0 18px 52px rgba(0, 0, 0, .28);
+}
+:root:not([data-theme="light"]) body {
+  min-height: 100vh;
+  background:
+    radial-gradient(980px 580px at 92% -7%, rgba(74, 132, 211, .18), transparent 64%),
+    radial-gradient(760px 520px at -12% 44%, rgba(57, 104, 174, .12), transparent 66%),
+    radial-gradient(620px 440px at 54% 110%, rgba(42, 92, 142, .08), transparent 68%),
+    #070e19;
+  background-attachment: fixed;
+}
+:root:not([data-theme="light"]) .app-frame,
+:root:not([data-theme="light"]) .main-area { background: transparent; }
+:root:not([data-theme="light"]) .sidebar {
+  background: linear-gradient(160deg, rgba(25, 42, 66, .84), rgba(10, 20, 35, .78));
+  border-color: rgba(190, 214, 248, .16);
+  box-shadow: inset -1px 0 0 rgba(255,255,255,.035), 16px 0 48px rgba(0,0,0,.12);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+:root:not([data-theme="light"]) .topbar {
+  background: rgba(8, 16, 29, .62);
+  border-color: rgba(190, 214, 248, .16);
+  box-shadow: 0 8px 28px rgba(0,0,0,.10);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+:root:not([data-theme="light"]) .panel,
+:root:not([data-theme="light"]) .stat-card,
+:root:not([data-theme="light"]) .subject-card,
+:root:not([data-theme="light"]) .note-card,
+:root:not([data-theme="light"]) .library-filter-panel,
+:root:not([data-theme="light"]) .subject-folders,
+:root:not([data-theme="light"]) .library-manager,
+:root:not([data-theme="light"]) .manager-editor,
+:root:not([data-theme="light"]) .folder-card,
+:root:not([data-theme="light"]) .modal,
+:root:not([data-theme="light"]) .details-dialog,
+:root:not([data-theme="light"]) .preview-dialog,
+:root:not([data-theme="light"]) .auth-card,
+:root:not([data-theme="light"]) .upload-queue,
+:root:not([data-theme="light"]) .library-results {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.012) 52%),
+    rgba(15, 27, 44, .66);
+  border: 1px solid rgba(194, 218, 250, .17);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.10),
+    inset 0 0 0 1px rgba(255,255,255,.018),
+    0 14px 38px rgba(0,0,0,.20);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+}
+:root:not([data-theme="light"]) .stat-card {
+  background:
+    radial-gradient(250px 130px at 100% 0%, rgba(111, 168, 246, .11), transparent 75%),
+    linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.012) 56%),
+    rgba(15, 27, 44, .66);
+}
+:root:not([data-theme="light"]) .subject-card {
+  text-align: start;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+:root:not([data-theme="light"]) .subject-card:hover,
+:root:not([data-theme="light"]) .stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(150, 194, 255, .36);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 42px rgba(0,0,0,.24);
+}
+:root:not([data-theme="light"]) .hero-card {
+  background:
+    radial-gradient(360px 200px at 88% 12%, rgba(102, 163, 247, .22), transparent 72%),
+    linear-gradient(112deg, rgba(28, 52, 82, .94), rgba(13, 26, 44, .91) 66%, rgba(23, 43, 66, .91));
+  border-color: rgba(167, 203, 250, .25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 44px rgba(0,0,0,.20);
+}
+:root:not([data-theme="light"]) .library-filter-panel {
+  background:
+    radial-gradient(440px 180px at 100% 0%, rgba(98, 157, 235, .10), transparent 75%),
+    linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.008)),
+    rgba(15, 27, 44, .70);
+}
+:root:not([data-theme="light"]) .library-manager > summary {
+  background: linear-gradient(110deg, rgba(115, 166, 238, .10), rgba(255,255,255,.025));
+}
+:root:not([data-theme="light"]) .manager-editor,
+:root:not([data-theme="light"]) .folder-card,
+:root:not([data-theme="light"]) .version-history-row {
+  background: rgba(255,255,255,.045);
+  border-color: rgba(190,214,248,.15);
+}
+:root:not([data-theme="light"]) .file-row {
+  border-color: rgba(190,214,248,.10);
+}
+:root:not([data-theme="light"]) .file-row:hover {
+  background: rgba(112, 168, 244, .075);
+}
+:root:not([data-theme="light"]) .file-type,
+:root:not([data-theme="light"]) .subject-icon,
+:root:not([data-theme="light"]) .stat-icon,
+:root:not([data-theme="light"]) .library-section-icon {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+:root:not([data-theme="light"]) .search-box,
+:root:not([data-theme="light"]) .filter-select,
+:root:not([data-theme="light"]) .field-input,
+:root:not([data-theme="light"]) .field-textarea,
+:root:not([data-theme="light"]) .secondary-btn,
+:root:not([data-theme="light"]) .icon-btn {
+  background: rgba(255,255,255,.055);
+  border-color: rgba(190,214,248,.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055);
+}
+:root:not([data-theme="light"]) .primary-btn {
+  background: linear-gradient(145deg, #72a8f0, #3b73c0);
+  border-color: rgba(193, 220, 255, .42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 8px 22px rgba(49,102,173,.24);
+}
+:root:not([data-theme="light"]) .nav-link.active {
+  color: #d5e7ff;
+  background: linear-gradient(100deg, rgba(106,166,250,.20), rgba(106,166,250,.08));
+  box-shadow: inset 2px 0 0 rgba(159,199,255,.92), inset 0 1px 0 rgba(255,255,255,.05);
+}
+:root:not([data-theme="light"]) .auth-page {
+  background:
+    radial-gradient(850px 520px at 10% 25%, rgba(72,124,194,.20), transparent 65%),
+    #070e19;
+}
+:root:not([data-theme="light"]) .auth-side {
+  background: linear-gradient(145deg, rgba(24,42,66,.72), rgba(8,16,29,.72));
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+:root:not([data-theme="light"]) .auth-card {
+  padding: 30px;
+  border-radius: 22px;
+}
+:root:not([data-theme="light"]) .modal-backdrop,
+:root:not([data-theme="light"]) .preview-backdrop,
+:root:not([data-theme="light"]) .details-backdrop {
+  background: rgba(3, 9, 17, .68);
+  -webkit-backdrop-filter: blur(13px) saturate(135%);
+  backdrop-filter: blur(13px) saturate(135%);
+}
+:root:not([data-theme="light"]) .modal,
+:root:not([data-theme="light"]) .details-dialog,
+:root:not([data-theme="light"]) .preview-dialog {
+  background: linear-gradient(145deg, rgba(28,45,68,.92), rgba(12,22,37,.92));
+}
+:root:not([data-theme="light"]) .details-dialog .preview-head,
+:root:not([data-theme="light"]) .preview-head {
+  background: rgba(17, 31, 50, .78);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+:root:not([data-theme="light"]) .hero-orb {
+  background: linear-gradient(145deg, rgba(173,208,255,.24), rgba(75,129,199,.12));
+  border-color: rgba(193,220,255,.30);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 10px 25px rgba(50,100,165,.14);
+}
+:root:not([data-theme="light"]) .pill {
+  background: rgba(255,255,255,.045);
+  border-color: rgba(190,214,248,.16);
+}
+:root:not([data-theme="light"]) .page-heading { margin-bottom: 22px; }
+:root:not([data-theme="light"]) .content { max-width: 1540px; }
+:root:not([data-theme="light"]) .section-row { margin-top: 28px; }
+:root:not([data-theme="light"]) .library-results { overflow: hidden; }
+:root:not([data-theme="light"]) .library-results .file-row:last-child { border-bottom: 0; }
+:root:not([data-theme="light"]) .file-category-tabs button {
+  background: rgba(255,255,255,.045);
+  border-color: rgba(190,214,248,.16);
+}
+:root:not([data-theme="light"]) .file-category-tabs button.active {
+  background: rgba(105,165,248,.19);
+  border-color: rgba(151,193,252,.42);
+}
+:root:not([data-theme="light"]) .upload-picker {
+  background: rgba(96,154,232,.11);
+  border-color: rgba(153,195,252,.38);
+}
+:root:not([data-theme="light"]) .upload-picker:hover {
+  background: rgba(106,166,250,.17);
+}
+:root:not([data-theme="light"]) .workspace-loading {
+  background: rgba(255,255,255,.045);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+/* Keep the light theme clean while retaining the same spacing and hierarchy. */
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(900px 520px at 100% -10%, rgba(80,135,205,.08), transparent 64%),
+    #f4f7fc;
+}
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .topbar {
+  background: rgba(255,255,255,.82);
+  border-color: rgba(40,65,102,.13);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .stat-card,
+:root[data-theme="light"] .subject-card,
+:root[data-theme="light"] .note-card,
+:root[data-theme="light"] .library-filter-panel,
+:root[data-theme="light"] .subject-folders,
+:root[data-theme="light"] .library-manager,
+:root[data-theme="light"] .manager-editor,
+:root[data-theme="light"] .folder-card,
+:root[data-theme="light"] .modal,
+:root[data-theme="light"] .details-dialog,
+:root[data-theme="light"] .preview-dialog,
+:root[data-theme="light"] .auth-card {
+  background: rgba(255,255,255,.76);
+  border-color: rgba(42,67,104,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 14px 36px rgba(40,65,102,.07);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  backdrop-filter: blur(14px) saturate(125%);
+}
+:root[data-theme="light"] .auth-card { padding:30px; border-radius:22px; }
+:root[data-theme="light"] .hero-card {
+  background: linear-gradient(112deg, #e6f0ff, #f6f9ff 70%, #e8f1ff);
+  border-color: rgba(73,125,195,.22);
+}
+:root[data-theme="light"] .search-box,
+:root[data-theme="light"] .filter-select,
+:root[data-theme="light"] .field-input,
+:root[data-theme="light"] .field-textarea,
+:root[data-theme="light"] .secondary-btn,
+:root[data-theme="light"] .icon-btn {
+  background: rgba(255,255,255,.78);
+  border-color: rgba(42,67,104,.15);
+}
+:root[data-theme="light"] .modal-backdrop,
+:root[data-theme="light"] .preview-backdrop,
+:root[data-theme="light"] .details-backdrop {
+  background: rgba(27,43,65,.25);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+/* Mobile glass remains visible, with smaller blur radii to keep scrolling light. */
+@media (max-width: 760px) {
+  :root:not([data-theme="light"]) .topbar,
+  :root:not([data-theme="light"]) .sidebar {
+    -webkit-backdrop-filter: blur(13px) saturate(140%) !important;
+    backdrop-filter: blur(13px) saturate(140%) !important;
+  }
+  :root:not([data-theme="light"]) .panel,
+  :root:not([data-theme="light"]) .stat-card,
+  :root:not([data-theme="light"]) .subject-card,
+  :root:not([data-theme="light"]) .note-card,
+  :root:not([data-theme="light"]) .library-filter-panel,
+  :root:not([data-theme="light"]) .subject-folders,
+  :root:not([data-theme="light"]) .library-manager,
+  :root:not([data-theme="light"]) .manager-editor,
+  :root:not([data-theme="light"]) .folder-card,
+  :root:not([data-theme="light"]) .modal,
+  :root:not([data-theme="light"]) .details-dialog,
+  :root:not([data-theme="light"]) .preview-dialog {
+    -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
+    backdrop-filter: blur(6px) saturate(120%) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 22px rgba(0,0,0,.14) !important;
+  }
+  :root:not([data-theme="light"]) .modal-backdrop,
+  :root:not([data-theme="light"]) .preview-backdrop,
+  :root:not([data-theme="light"]) .details-backdrop {
+    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: blur(8px) !important;
+  }
+  :root:not([data-theme="light"]) .auth-card {
+    padding: 23px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 12px 30px rgba(0,0,0,.18) !important;
+  }
+}
+@media (max-width: 420px) {
+  :root:not([data-theme="light"]) .auth-card { padding: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-theme="light"]) .subject-card:hover,
+  :root:not([data-theme="light"]) .stat-card:hover { transform: none; }
+}

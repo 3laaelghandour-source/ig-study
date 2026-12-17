@@ -88,8 +88,18 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   const [uploadStatus,setUploadStatus]=useState("");
   const { language, setLanguage, t } = useLanguage();
 
-  useEffect(()=>{const savedTheme=localStorage.getItem("ig-study-theme");if(savedTheme==="light"||savedTheme==="dark")setTheme(savedTheme);},[]);
-  useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("ig-study-theme",theme);},[theme]);
+  // Use a versioned preference key so an old saved light-mode choice cannot
+  // silently override the refreshed dark-first workspace.
+  useEffect(()=>{
+    const savedTheme=localStorage.getItem("ig-study-theme-v2");
+    if(savedTheme==="light"||savedTheme==="dark") setTheme(savedTheme);
+    else localStorage.setItem("ig-study-theme-v2","dark");
+  },[]);
+  useEffect(()=>{
+    document.documentElement.dataset.theme=theme;
+    document.documentElement.style.colorScheme=theme;
+    localStorage.setItem("ig-study-theme-v2",theme);
+  },[theme]);
 
   const loadCore=useCallback(async()=>{
     setIsLoading(true);
