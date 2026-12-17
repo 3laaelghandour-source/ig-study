@@ -196,7 +196,7 @@ export default function LibraryWorkspace(props: Props) {
       counts.set(key, (counts.get(key) || 0) + 1);
     });
     return counts;
-  }, [filesInFolder]);
+  }, [files]);
 
   useEffect(() => {
     if (fileKind !== "all" && !filesInFolder.some(file => fileCategory(file) === fileKind)) {
@@ -577,7 +577,7 @@ export default function LibraryWorkspace(props: Props) {
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
           <div className="file-name">{file.file_name}{duplicateCount > 1 && <span className="file-duplicate-label">{t("Same name ×", "اسم مكرر ×")}{duplicateCount}</span>}</div>
-          <div className="file-meta">{[file.level_name, file.term_name, file.subject_name, !selectedSubject ? (file.folder_path || file.folder_name) : null, formatBytes(file.size_bytes), relativeDate(file.created_at, language)].filter(Boolean).join(" · ")}</div>
+          <div className="file-meta">{[file.level_name, file.term_name, file.subject_name, (!selectedSubject || duplicateCount > 1) ? (file.folder_path || file.folder_name) : null, formatBytes(file.size_bytes), relativeDate(file.created_at, language)].filter(Boolean).join(" · ")}</div>
         </div>
         <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onOpenFile(file)} title={t("Open file", "فتح الملف")}><ArrowUpRight size={14}/></button>
         {canManage && selectedSubject && <select className="filter-select file-move-select" aria-label={t("Move file to folder", "نقل الملف إلى تقسيم")} title={t("Move file to folder", "نقل الملف إلى تقسيم")} value={file.folder_id || ""} disabled={movingFileId === file.id} onChange={event => void moveFile(file.id, event.target.value)}>
