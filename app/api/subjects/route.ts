@@ -9,6 +9,16 @@ function cleanName(value: unknown) {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
+async function getSubject(id: string) {
+  const rows = await db()`SELECT s.*, t.name AS term_name, t.level_id, l.name AS level_name,
+      (SELECT COUNT(*)::int FROM files f WHERE f.subject_id=s.id AND f.is_deleted=FALSE) AS file_count
+    FROM subjects s
+    LEFT JOIN academic_terms t ON t.id=s.term_id
+    LEFT JOIN study_levels l ON l.id=t.level_id
+    WHERE s.id=${id} LIMIT 1`;
+  return rows[0] ?? null;
+}
+
 async function subjectListing(userId: string, owner: boolean) {
   return owner
     ? db()`SELECT s.*, t.name AS term_name, t.level_id, l.name AS level_name,
@@ -67,8 +77,8 @@ export async function POST(request: Request) {
       return rows[0];
     });
     await audit(user.id, "subject_created", "subject", created.id, { name, termId });
-    const listing = await subjectListing(user.id, true);
-    return NextResponse.json({ subject: listing.find((item: { id: string }) => item.id === created.id) ?? created }, { status: 201 });
+    const subject = await getSubject(created.id);
+    return NextResponse.json({ subject: subject ?? { ...created, term_id: termId } }, { status: 201 });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "23505") {
       return NextResponse.json({ error: "A subject with this name already exists in the selected semester." }, { status: 409 });
@@ -97,8 +107,8 @@ export async function PATCH(request: Request) {
       WHERE id=${id} RETURNING id`;
     if (!rows.length) return NextResponse.json({ error: "Subject not found." }, { status: 404 });
     await audit(user.id, "subject_updated", "subject", id, { name, termId });
-    const listing = await subjectListing(user.id, true);
-    return NextResponse.json({ subject: listing.find((item: { id: string }) => item.id === id) });
+    const subject = await getSubject(id);
+    return NextResponse.json({ subject });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "23505") {
       return NextResponse.json({ error: "A subject with this name already exists in the selected semester." }, { status: 409 });
