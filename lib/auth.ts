@@ -40,12 +40,12 @@ export async function sessionUser() {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
     if (typeof payload.sub !== "string") return null;
     const rows = await db()`
-      SELECT id, email, name, role, can_upload, is_active
+      SELECT id, username, name, role, can_upload, is_active
       FROM users WHERE id = ${payload.sub} LIMIT 1
     `;
     const user = rows[0];
     if (!user || !user.is_active) return null;
-    return user as { id: string; email: string; name: string; role: "owner" | "editor" | "viewer"; can_upload: boolean; is_active: boolean };
+    return user as { id: string; username: string; name: string; role: "owner" | "editor" | "viewer"; can_upload: boolean; is_active: boolean };
   } catch {
     return null;
   }
