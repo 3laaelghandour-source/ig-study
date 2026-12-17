@@ -3,8 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 
-function isOwner(user: { role: string }) {
-  return user.role === "owner";
+function canManageLibrary(user: { role: string }) {
+  return user.role === "owner" || user.role === "editor";
 }
 
 function cleanName(value: unknown) {
@@ -45,7 +45,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
-    if (!isOwner(user)) return NextResponse.json({ error: "Owner access required." }, { status: 403 });
+    if (!canManageLibrary(user)) return NextResponse.json({ error: "Library management access required." }, { status: 403 });
     const body = await request.json();
     const type = body?.type;
     const name = cleanName(body?.name);
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const user = await requireUser();
-    if (!isOwner(user)) return NextResponse.json({ error: "Owner access required." }, { status: 403 });
+    if (!canManageLibrary(user)) return NextResponse.json({ error: "Library management access required." }, { status: 403 });
     const body = await request.json();
     const type = body?.type;
     const id = typeof body?.id === "string" ? body.id : "";
@@ -103,7 +103,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const user = await requireUser();
-    if (!isOwner(user)) return NextResponse.json({ error: "Owner access required." }, { status: 403 });
+    if (!canManageLibrary(user)) return NextResponse.json({ error: "Library management access required." }, { status: 403 });
     const body = await request.json();
     const type = body?.type;
     const id = typeof body?.id === "string" ? body.id : "";
