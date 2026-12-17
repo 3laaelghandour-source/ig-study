@@ -83,19 +83,20 @@ export async function PATCH(request: Request) {
     const user = await requireUser();
     const body = await request.json();
     const subjectId = typeof body?.subjectId === "string" ? body.subjectId : "";
-    const rawIds = Array.isArray(body?.fileIds)
-      ? body.fileIds.filter((value: unknown): value is string => typeof value === "string")
-      : typeof body?.id === "string" ? [body.id] : [];
-    const ids = [...new Set(rawIds)].slice(0, 100);
+    const idCandidates: unknown[] = Array.isArray(body?.fileIds) ? body.fileIds : [body?.id];
+    const rawIds: string[] = idCandidates.filter((value): value is string => typeof value === "string");
+    const ids: string[] = [...new Set<string>(rawIds)].slice(0, 100);
     const hasFolderChange = Object.prototype.hasOwnProperty.call(body || {}, "folderId");
     const folderId = typeof body?.folderId === "string" && body.folderId ? body.folderId : null;
     const academicType = typeof body?.academicType === "string" ? body.academicType : null;
     const hasDescriptionChange = Object.prototype.hasOwnProperty.call(body || {}, "description");
     const hasTagsChange = Object.prototype.hasOwnProperty.call(body || {}, "tags");
     const description = typeof body?.description === "string" ? body.description.trim().slice(0, 3000) : "";
-    const tags = Array.isArray(body?.tags)
-      ? [...new Set(body.tags.filter((tag: unknown): tag is string => typeof tag === "string").map((tag: string) => tag.trim().slice(0, 40)).filter(Boolean))].slice(0, 20)
-      : [];
+    const tagCandidates: unknown[] = Array.isArray(body?.tags) ? body.tags : [];
+    const tags: string[] = [...new Set<string>(tagCandidates
+      .filter((tag): tag is string => typeof tag === "string")
+      .map(tag => tag.trim().slice(0, 40))
+      .filter(Boolean))].slice(0, 20);
     const validAcademicTypes = ["lecture", "summary", "section", "exam", "assignment", "reference", "other"];
 
     if (!subjectId || !ids.length) return NextResponse.json({ error: "File and subject are required." }, { status: 400 });
