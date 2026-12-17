@@ -81,15 +81,34 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("ig-study-theme",theme);},[theme]);
 
   const loadCore=useCallback(async()=>{
-    const results=await Promise.all([fetch("/api/subjects"),fetch("/api/files"),fetch("/api/dashboard"),fetch("/api/library-structure")]);
-    if(results.some(r=>r.status===401)){window.location.href="/login";return;}
-    const a=await results[0].json();const b=await results[1].json();const c=await results[2].json();const d=await results[3].json();
-    const nextSubjects:Subject[]=a.subjects||[];
-    const nextLevels:Level[]=d.levels||[];
-    const nextTerms:Term[]=d.terms||[];
-    setSubjects(nextSubjects);setFiles(b.files||[]);setStats(c.stats||{subjects:0,files:0,notes:0,bytes:0});setActivity(c.activity||[]);
-    setLevels(nextLevels);setTerms(nextTerms);
-    setSelectedSubject(old=>old&&nextSubjects.some(s=>s.id===old)?old:"");
+    const results=await Promise.all([
+      fetch("/api/subjects"),
+      fetch("/api/files"),
+      fetch("/api/dashboard"),
+      fetch("/api/library-structure")
+    ]);
+    if(results.some(response=>response.status===401)){
+      window.location.href="/login";
+      return;
+    }
+    const failed=results.find(response=>!response.ok);
+    if(failed){
+      const details=await failed.json().catch(()=>({}));
+      throw new Error(details.error||"Workspace data is temporarily unavailable. Please retry.");
+    }
+    const [subjectsData,filesData,dashboardData,structureData]=await Promise.all(
+      results.map(response=>response.json())
+    );
+    const nextSubjects:Subject[]=subjectsData.subjects||[];
+    const nextLevels:Level[]=structureData.levels||[];
+    const nextTerms:Term[]=structureData.terms||[];
+    setSubjects(nextSubjects);
+    setFiles(filesData.files||[]);
+    setStats(dashboardData.stats||{subjects:0,files:0,notes:0,bytes:0});
+    setActivity(dashboardData.activity||[]);
+    setLevels(nextLevels);
+    setTerms(nextTerms);
+    setSelectedSubject(old=>old&&nextSubjects.some(subject=>subject.id===old)?old:"");
     setSelectedLevel(old=>old&&nextLevels.some(level=>level.id===old)?old:"");
     setSelectedTerm(old=>old&&nextTerms.some(term=>term.id===old)?old:"");
   },[]);
@@ -121,7 +140,63 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   async function createSubject(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/subjects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:subjectName,description:subjectDescription,termId:subjectTermId})});const d=await r.json();if(!r.ok)throw new Error(d.error);setSubjectName("");setSubjectDescription("");setSubjectTermId("");setSelectedSubject(d.subject.id);setSelectedTerm(d.subject.term_id||"");setSelectedLevel(d.subject.level_id||"");setModal(null);setSection("library");await loadCore();}catch(e){setError(e instanceof Error?e.message:"Unable to create subject.");}finally{setBusy(false);}}
   async function createNote(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/notes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subjectId:selectedSubject,title:noteTitle,body:noteBody})});const d=await r.json();if(!r.ok)throw new Error(d.error);setNotes(old=>[d.note,...old]);setStats(old=>({...old,notes:old.notes+1}));setNoteTitle("");setNoteBody("");setModal(null);}catch(e){setError(e instanceof Error?e.message:"Unable to save note.");}finally{setBusy(false);}}
   async function createInvite(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/invitations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:inviteUsername,role:inviteRole,canUpload:inviteUpload})});const d=await r.json();if(!r.ok)throw new Error(d.error);setInviteUrl(d.inviteUrl);setInvites(old=>[d.invitation,...old]);}catch(e){setError(e instanceof Error?e.message:"Unable to create invitation.");}finally{setBusy(false);}}
-  async function doUpload(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(!uploadFiles||!uploadFiles.length||!uploadSubject){setError("Choose a subject and at least one file.");return;}setBusy(true);setError("");let uploaded=0;const failures:string[]=[];const selectedFiles=Array.from(uploadFiles);for(const f of selectedFiles){try{setUploadStatus((language==="ar"?"جارٍ رفع: ":"Uploading: ")+f.name);await upload(f.name,f,{access:"private",handleUploadUrl:"/api/upload",clientPayload:JSON.stringify({subjectId:uploadSubject,folderId:null,fileName:f.name})});uploaded++;}catch(err){failures.push(f.name+": "+(err instanceof Error?err.message:"Upload failed."));}}await loadCore();setUploadStatus(language==="ar"?"تم رفع "+uploaded+" من "+selectedFiles.length+" ملف":"Uploaded "+uploaded+" of "+selectedFiles.length+" files");setBusy(false);if(failures.length){setError(failures.slice(0,3).join(" · "));}else{setModal(null);setUploadFiles(null);}}
+  async function doUpload(e:React.FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(!uploadFiles||!uploadFiles.length||!uploadSubject){
+      setError("Choose a subject and at least one file.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const selectedFiles=Array.from(uploadFiles);
+    let uploaded=0;
+    let completed=0;
+    let nextIndex=0;
+    const failures:string[]=[];
+
+    const worker=async()=>{
+      while(true){
+        const index=nextIndex++;
+        if(index>=selectedFiles.length)return;
+        const file=selectedFiles[index];
+        try{
+          await upload(file.name,file,{
+            access:"private",
+            handleUploadUrl:"/api/upload",
+            clientPayload:JSON.stringify({subjectId:uploadSubject,folderId:null,fileName:file.name})
+          });
+          uploaded++;
+        }catch(err){
+          failures.push(file.name+": "+(err instanceof Error?err.message:"Upload failed."));
+        }finally{
+          completed++;
+          setUploadStatus(
+            (language==="ar"?"جارٍ الرفع: ":"Uploading: ")+completed+"/"+selectedFiles.length
+          );
+        }
+      }
+    };
+
+    try{
+      await Promise.all(Array.from({length:Math.min(3,selectedFiles.length)},()=>worker()));
+      await loadCore();
+      setUploadStatus(
+        language==="ar"
+          ?"تم رفع "+uploaded+" من "+selectedFiles.length+" ملف"
+          :"Uploaded "+uploaded+" of "+selectedFiles.length+" files"
+      );
+      if(failures.length){
+        setError(failures.slice(0,3).join(" · "));
+      }else{
+        setModal(null);
+        setUploadFiles(null);
+      }
+    }catch(err){
+      setError(err instanceof Error?err.message:"Unable to finish uploading files.");
+    }finally{
+      setBusy(false);
+    }
+  }
   async function trashFile(id:string){if(!confirm("Move this file to Trash?"))return;const r=await fetch("/api/files",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(r.ok){setFiles(old=>old.filter(f=>f.id!==id));setStats(old=>({...old,files:Math.max(0,old.files-1)}));}else{const d=await r.json();setError(d.error||"Unable to delete file.");}}
   async function restore(id:string){const r=await fetch("/api/trash",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(r.ok){setTrash(old=>old.filter(f=>f.id!==id));loadCore();}else setError("Unable to restore file.");}
   async function logout(){await fetch("/api/auth/logout",{method:"POST"});window.location.href="/login";}
