@@ -19,7 +19,7 @@ type FileItem = {
   term_id?: string | null; term_name?: string | null; level_id?: string | null; level_name?: string | null;
   folder_id?: string | null; folder_name?: string | null; folder_path?: string | null; last_opened_at?: string;
   academic_type?: string; sha256?: string | null; duplicate_count?: number; is_favorite?: boolean;
-  description?: string; tags?: string[];
+  description?: string; tags?: string[]; can_edit?: boolean; can_delete?: boolean; can_upload?: boolean;
 };
 type FolderItem = {
   id: string; subject_id: string; parent_id: string | null; name: string;
@@ -41,7 +41,11 @@ type Props = {
   favoritesOnly: boolean;
   recentOnly: boolean;
   canManage: boolean;
+  canEdit: boolean;
   canUpload: boolean;
+  canUploadHere: boolean;
+  search: string;
+  onSearchChange: (value: string) => void;
   onLevelChange: (id: string) => void;
   onTermChange: (id: string) => void;
   onSubjectChange: (id: string) => void;
@@ -106,7 +110,7 @@ function folderDisplayName(folderId: string, folders: FolderItem[]) {
 export default function LibraryWorkspace(props: Props) {
   const {
     language, t, levels, terms, subjects, files, selectedLevel, selectedTerm,
-    selectedSubject, fileKind, academicKind, favoritesOnly, recentOnly, canManage, canUpload, onLevelChange, onTermChange,
+    selectedSubject, fileKind, academicKind, favoritesOnly, recentOnly, canManage, canEdit, canUpload, canUploadHere, search, onSearchChange, onLevelChange, onTermChange,
     onSubjectChange, onFileKindChange, onAcademicKindChange, onToggleFavorite, onAcademicTypeChange,
     onUpload, onRefresh, onOpenFile, onDeleteFile
   } = props;
@@ -246,7 +250,7 @@ export default function LibraryWorkspace(props: Props) {
 
   useEffect(() => {
     setPage(1);
-  }, [files, selectedSubject, activeFolderId, fileKind]);
+  }, [files, selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly, recentOnly]);
 
   async function refreshFolders() {
     if (!selectedSubject) return;
@@ -607,7 +611,7 @@ export default function LibraryWorkspace(props: Props) {
           <span className="path-separator">/</span>
           <strong>{selectedSubject ? subjects.find(item => item.id === selectedSubject)?.name : t("All subjects", "كل المواد")}</strong>
         </div>
-        <button className="text-link" type="button" onClick={() => { onLevelChange(""); onTermChange(""); onSubjectChange(""); onFileKindChange("all"); onAcademicKindChange("all"); }}>{t("Clear filters", "مسح التصفية")}</button>
+        <button className="text-link" type="button" onClick={() => { onLevelChange(""); onTermChange(""); onSubjectChange(""); onFileKindChange("all"); onAcademicKindChange("all"); onSearchChange(""); }}>{t("Clear filters", "مسح التصفية والبحث")}</button>
       </div>}
     </section>
 
@@ -675,7 +679,7 @@ export default function LibraryWorkspace(props: Props) {
         {folderPath.map(folder => <span key={folder.id} className="folder-crumb"><ChevronRight size={12}/><button type="button" className={folder.id === activeFolderId ? "current" : ""} onClick={() => setActiveFolderId(folder.id)}>{folder.name}</button></span>)}
       </div>
       {folderError && <div className="inline-error">{folderError}</div>}
-      {canManage && <form className="folder-create-row" onSubmit={createFolder}>
+      {canEdit && <form className="folder-create-row" onSubmit={createFolder}>
         <FolderPlus size={16}/>
         <input className="field-input" value={newFolderName} onChange={event => setNewFolderName(event.target.value)} placeholder={t("New folder name", "اسم التقسيم الجديد")} maxLength={100}/>
         <button className="primary-btn" type="submit" disabled={folderBusy || !newFolderName.trim()}><Plus size={13}/>{t("Add folder", "إضافة تقسيم")}</button>
@@ -688,7 +692,7 @@ export default function LibraryWorkspace(props: Props) {
             <span className="folder-card-copy"><b>{folder.name}</b><small>{Number(folder.child_count || 0)} {t("subfolders", "تقسيمات فرعية")} · {Number(folder.file_count || 0)} {t("files", "ملفات")}</small></span>
             <ChevronRight size={15}/>
           </button>
-          {canManage && <div className="folder-card-actions">
+          {canEdit && <div className="folder-card-actions">
             <button type="button" className="icon-btn" title={t("Rename", "إعادة تسمية")} onClick={() => { setRenamingFolderId(folder.id); setRenameDraft(folder.name); }}><Pencil size={13}/></button>
             <button type="button" className="icon-btn" title={t("Delete empty folder", "حذف المجلد الفارغ")} onClick={() => void deleteFolder(folder)}><Trash2 size={13}/></button>
           </div>}
@@ -712,16 +716,16 @@ export default function LibraryWorkspace(props: Props) {
       </div>
       <div className="library-upload-target">
         <span>{t("Upload destination", "مكان الرفع")}</span>
-        <strong>{selectedSubject
+        <strong>{selectedSubject && canUploadHere
           ? [subjects.find(subject => subject.id === selectedSubject)?.name, ...folderPath.map(folder => folder.name)].filter(Boolean).join(" / ")
-          : t("Choose a subject in the upload window", "اختر المادة من نافذة الرفع")}</strong>
+          : selectedSubject ? t("You cannot upload to this subject", "لا تملك صلاحية الرفع لهذه المادة") : t("Choose a subject in the upload window", "اختر المادة من نافذة الرفع")}</strong>
       </div>
-      <button className="primary-btn" type="button" onClick={() => selectedSubject ? uploadToCurrentFolder() : onUpload(null, "")}>
-        <UploadCloud size={15}/>{selectedSubject ? t("Upload here", "رفع هنا") : t("Choose destination", "اختيار مكان الرفع")}
+      <button className="primary-btn" type="button" onClick={() => selectedSubject && canUploadHere ? uploadToCurrentFolder() : onUpload(null, "")}>
+        <UploadCloud size={15}/>{selectedSubject && canUploadHere ? t("Upload here", "رفع هنا") : t("Choose destination", "اختيار مكان الرفع")}
       </button>
     </div>}
     <section className="panel library-results">
-      {canManage && selectedSubject && !favoritesOnly && !recentOnly && <div className="bulk-actions">
+      {canEdit && selectedSubject && !favoritesOnly && !recentOnly && <div className="bulk-actions">
         <label className="bulk-select-all"><input type="checkbox" checked={visibleFileSet.length > 0 && selectedFileIds.length === Math.min(100, visibleFileSet.length)} onChange={event => setSelectedFileIds(event.target.checked ? visibleFileSet.slice(0, 100).map(file => file.id) : [])}/><span>{t("Select files", "تحديد الملفات")}</span></label>
         {selectedFileIds.length > 0 && <>
           <span className="bulk-selected-count">{selectedFileIds.length} / 100</span>
@@ -734,25 +738,26 @@ export default function LibraryWorkspace(props: Props) {
       {visibleFileSet.length ? <div className="file-list">{visibleFiles.map(file => {
         const duplicateCount = Number(file.duplicate_count || 0);
         return <div className={"file-row "+(selectedFileIds.includes(file.id) ? "selected" : "")} key={file.id}>
-        {canManage && selectedSubject && !favoritesOnly && !recentOnly && <input className="file-select-checkbox" type="checkbox" checked={selectedFileIds.includes(file.id)} onChange={event => toggleSelectedFile(file.id, event.target.checked)} aria-label={t("Select file", "تحديد الملف")}/>}
+        {canEdit && selectedSubject && !favoritesOnly && !recentOnly && <input className="file-select-checkbox" type="checkbox" checked={selectedFileIds.includes(file.id)} onChange={event => toggleSelectedFile(file.id, event.target.checked)} aria-label={t("Select file", "تحديد الملف")}/>}
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
           <div className="file-name">{file.file_name}{duplicateCount > 1 && <span className="file-duplicate-label">{t("Exact copy ×", "نسخة مطابقة ×")}{duplicateCount}</span>}</div>
           <div className="file-meta">{[academicOptions.find(option => option.value === (file.academic_type || "other"))?.label, file.level_name, file.term_name, file.subject_name, (!selectedSubject || duplicateCount > 1 || favoritesOnly || recentOnly) ? (file.folder_path || file.folder_name) : null, formatBytes(file.size_bytes), relativeDate(recentOnly && file.last_opened_at ? file.last_opened_at : file.created_at, language)].filter(Boolean).join(" · ")}</div>
         </div>
-        {canManage && <select className="filter-select file-academic-select" aria-label={t("Study content type", "نوع المحتوى الدراسي")} value={file.academic_type || "other"} onChange={event => onAcademicTypeChange(file.id, event.target.value)}>{academicOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}
+        {file.can_edit && <select className="filter-select file-academic-select" aria-label={t("Study content type", "نوع المحتوى الدراسي")} value={file.academic_type || "other"} onChange={event => onAcademicTypeChange(file.id, event.target.value)}>{academicOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}
         <button className="icon-btn favorite-file-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onToggleFavorite(file.id, !!file.is_favorite)} title={file.is_favorite ? t("Remove favorite", "إزالة من المفضلة") : t("Add favorite", "إضافة للمفضلة")}><Star size={14} fill={file.is_favorite ? "currentColor" : "none"}/></button>
         <button className="icon-btn" type="button" style={{width:33,height:33}} onClick={() => void openDetails(file)} title={t("File details and versions", "تفاصيل الملف والنسخ")}><Info size={14}/></button>
         <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => preview(file)} title={t("Preview file", "معاينة الملف")}><ArrowUpRight size={14}/></button>
-        {canManage && selectedSubject && !favoritesOnly && !recentOnly && <select className="filter-select file-move-select" aria-label={t("Move file to folder", "نقل الملف إلى تقسيم")} title={t("Move file to folder", "نقل الملف إلى تقسيم")} value={file.folder_id || ""} disabled={movingFileId === file.id} onChange={event => void moveFile(file.id, event.target.value)}>
+        {canEdit && selectedSubject && !favoritesOnly && !recentOnly && <select className="filter-select file-move-select" aria-label={t("Move file to folder", "نقل الملف إلى تقسيم")} title={t("Move file to folder", "نقل الملف إلى تقسيم")} value={file.folder_id || ""} disabled={movingFileId === file.id} onChange={event => void moveFile(file.id, event.target.value)}>
           <option value="">{t("Main folder", "المجلد الرئيسي")}</option>
           {folders.map(folder => <option key={folder.id} value={folder.id}>{folderDisplayName(folder.id, folders)}</option>)}
         </select>}
-        <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onDeleteFile(file.id)} title={t("Move to trash", "نقل إلى سلة المحذوفات")}><Trash2 size={14}/></button>
+        {file.can_delete && <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onDeleteFile(file.id)} title={t("Move to trash", "نقل إلى سلة المحذوفات")} aria-label={t("Move to trash", "نقل إلى سلة المحذوفات")}><Trash2 size={14}/></button>}
       </div>})}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
         <b>{t("No files in this section yet", "مفيش ملفات في التقسيم ده لسه")}</b>
-        <p>{favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : recentOnly ? t("Open a file from your library and it will appear here.", "افتح ملفًا من مكتبتك وسيظهر هنا.") : t("Choose another filter or upload new material into this section.", "جرّب تصفية أخرى أو ارفع ملفات جديدة إلى هذا القسم.")}</p>
+        <p>{search.trim() ? t("Try another keyword or clear the search and filters.", "جرّب كلمة بحث مختلفة أو امسح البحث والتصفية.") : favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : recentOnly ? t("Open a file from your library and it will appear here.", "افتح ملفًا من مكتبتك وسيظهر هنا.") : t("Choose another filter or upload new material into this section.", "جرّب تصفية أخرى أو ارفع ملفات جديدة إلى هذا القسم.")}</p>
+        {search.trim() && <button type="button" className="text-link" onClick={() => { onSearchChange(""); onFileKindChange("all"); onAcademicKindChange("all"); }}>{t("Clear search", "مسح البحث")}</button>}
       </div>}
       {visibleFileSet.length > pageSize && <div className="library-pagination">
         <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleFileSet.length)} {t("of", "من")} {visibleFileSet.length}</span>
@@ -767,12 +772,12 @@ export default function LibraryWorkspace(props: Props) {
       <section className="details-dialog" role="dialog" aria-modal="true" aria-label={t("File details", "تفاصيل الملف")}>
         <header className="preview-head"><div><b>{detailsFile.file_name}</b><small>{detailsFile.subject_name} · {formatBytes(detailsFile.size_bytes)} · {detailsFile.content_type}</small></div><button className="icon-btn" type="button" onClick={() => setDetailsFile(null)} aria-label={t("Close details", "إغلاق التفاصيل")}><X size={15}/></button></header>
         <form className="details-form" onSubmit={saveDetails}>
-          <label className="library-filter-field"><span>{t("Description", "الوصف")}</span><textarea className="field-textarea" value={detailsDescription} onChange={event => setDetailsDescription(event.target.value)} rows={3} maxLength={3000} readOnly={!canManage} placeholder={t("What is this file about?", "الملف ده بيتكلم عن إيه؟")}/></label>
-          <label className="library-filter-field"><span>{t("Tags — separate with commas", "وسوم — افصل بينها بفواصل")}</span><input className="field-input" value={detailsTags} onChange={event => setDetailsTags(event.target.value)} maxLength={500} readOnly={!canManage} placeholder={t("anatomy, lecture 1, revision", "تشريح، محاضرة 1، مراجعة")}/></label>
+          <label className="library-filter-field"><span>{t("Description", "الوصف")}</span><textarea className="field-textarea" value={detailsDescription} onChange={event => setDetailsDescription(event.target.value)} rows={3} maxLength={3000} readOnly={!detailsFile.can_edit} placeholder={t("What is this file about?", "الملف ده بيتكلم عن إيه؟")}/></label>
+          <label className="library-filter-field"><span>{t("Tags — separate with commas", "وسوم — افصل بينها بفواصل")}</span><input className="field-input" value={detailsTags} onChange={event => setDetailsTags(event.target.value)} maxLength={500} readOnly={!detailsFile.can_edit} placeholder={t("anatomy, lecture 1, revision", "تشريح، محاضرة 1، مراجعة")}/></label>
           {versionsError && <div className="inline-error">{versionsError}</div>}
-          {(canManage || canUpload) && <div className="details-form-actions">
-            {canManage && canUpload && <button className="secondary-btn" type="button" onClick={replaceCurrentFile}>{t("Replace with new version", "استبدال بنسخة جديدة")}</button>}
-            {canManage && <button className="primary-btn" type="submit" disabled={detailsSaving}>{detailsSaving ? t("Saving…","جارٍ الحفظ…") : t("Save details","حفظ التفاصيل")}</button>}
+          {(detailsFile.can_edit || detailsFile.can_upload) && <div className="details-form-actions">
+            {detailsFile.can_upload && <button className="secondary-btn" type="button" onClick={replaceCurrentFile}>{t("Replace with new version", "استبدال بنسخة جديدة")}</button>}
+            {detailsFile.can_edit && <button className="primary-btn" type="submit" disabled={detailsSaving}>{detailsSaving ? t("Saving…","جارٍ الحفظ…") : t("Save details","حفظ التفاصيل")}</button>}
           </div>}
         </form>
         <section className="version-history">

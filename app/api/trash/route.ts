@@ -8,8 +8,8 @@ export async function GET() {
   try {
     const user = await requireUser();
     const rows = user.role === "owner"
-      ? await db()`SELECT f.*, s.name AS subject_name FROM files f JOIN subjects s ON s.id=f.subject_id WHERE f.is_deleted=TRUE ORDER BY f.deleted_at DESC LIMIT 100`
-      : await db()`SELECT f.*, s.name AS subject_name FROM files f JOIN subjects s ON s.id=f.subject_id JOIN subject_memberships m ON m.subject_id=f.subject_id WHERE f.is_deleted=TRUE AND m.user_id=${user.id} AND m.can_view=TRUE ORDER BY f.deleted_at DESC LIMIT 100`;
+      ? await db()`SELECT f.*, s.name AS subject_name, TRUE AS can_restore FROM files f JOIN subjects s ON s.id=f.subject_id WHERE f.is_deleted=TRUE ORDER BY f.deleted_at DESC LIMIT 100`
+      : await db()`SELECT f.*, s.name AS subject_name, m.can_delete AS can_restore FROM files f JOIN subjects s ON s.id=f.subject_id JOIN subject_memberships m ON m.subject_id=f.subject_id WHERE f.is_deleted=TRUE AND m.user_id=${user.id} AND m.can_view=TRUE ORDER BY f.deleted_at DESC LIMIT 100`;
     return NextResponse.json({ files: rows });
   } catch {
     return NextResponse.json({ error: "Could not load trash." }, { status: 401 });

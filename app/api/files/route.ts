@@ -20,6 +20,9 @@ export async function GET(request: Request) {
           SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
             EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
             CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE AND dup.subject_id=f.subject_id) ELSE 0 END AS duplicate_count,
+            (${user.role === "owner"} OR EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_edit=TRUE)) AS can_edit,
+            (${user.role === "owner"} OR EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_delete=TRUE)) AS can_delete,
+            (${user.role === "owner"} OR EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_upload=TRUE)) AS can_upload,
             s.term_id,
             t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
           FROM files f JOIN subjects s ON s.id=f.subject_id
@@ -41,6 +44,7 @@ export async function GET(request: Request) {
         SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
             EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
             CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE AND dup.subject_id=f.subject_id) ELSE 0 END AS duplicate_count,
+            TRUE AS can_edit, TRUE AS can_delete, TRUE AS can_upload,
             s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
@@ -60,6 +64,7 @@ export async function GET(request: Request) {
         SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
             EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
             CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE AND dup.subject_id=f.subject_id) ELSE 0 END AS duplicate_count,
+            m.can_edit AS can_edit, m.can_delete AS can_delete, m.can_upload AS can_upload,
             s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
