@@ -24,7 +24,11 @@ export async function GET() {
       stats: { subjects: Number(subjects[0]?.count ?? 0), files: Number(files[0]?.count ?? 0), notes: Number(notes[0]?.count ?? 0), bytes: Number(storage[0]?.bytes ?? 0) },
       activity
     });
-  } catch {
-    return NextResponse.json({ error: "Could not load dashboard." }, { status: 401 });
+  } catch (error) {
+    const unauthorized = error instanceof Error && error.message === "UNAUTHORIZED";
+    return NextResponse.json(
+      { error: unauthorized ? "Sign in required." : "Could not load dashboard." },
+      { status: unauthorized ? 401 : 503 }
+    );
   }
 }
