@@ -721,3 +721,13 @@ html[dir="rtl"] .folder-create-row { direction:rtl; }
   .folder-create-row .primary-btn { flex:1; }
   .library-filter-grid { grid-template-columns:1fr; }
 }
+
+
+.file-move-select {
+  width:150px; min-height:32px; padding:6px 26px 6px 8px;
+  border-radius:8px; font-size:9px; color:var(--soft);
+}
+html[dir="rtl"] .file-move-select { padding:6px 8px 6px 26px; }
+@media (max-width:760px) {
+  .file-move-select { width:112px; }
+}
