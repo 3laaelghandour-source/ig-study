@@ -5,11 +5,14 @@ if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is required.");
   process.exit(1);
 }
+
 const sql = postgres(process.env.DATABASE_URL, { ssl: "require", max: 1 });
 try {
   const schema = await readFile(new URL("../db/schema.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../db/migrations/001_username_password.sql", import.meta.url), "utf8");
   await sql.unsafe(schema);
-  console.log("iG Study database schema is ready.");
+  await sql.unsafe(migration);
+  console.log("iG Study database schema and username migration are ready.");
 } catch (error) {
   console.error("Database initialization failed:", error);
   process.exitCode = 1;
