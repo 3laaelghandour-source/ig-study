@@ -77,9 +77,14 @@ export async function PATCH(request: Request) {
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const renewed = await db().begin(async tx => {
       await tx`SELECT pg_advisory_xact_lock(91622701)`;
-      const found = await tx`SELECT id, username, (expires_at <= NOW()) AS is_expired FROM invitations WHERE id=${id} AND accepted_at IS NULL LIMIT 1 FOR UPDATE`;
+      const found = await tx`SELECT id, username, accepted_at, (expires_at <= NOW()) AS is_expired FROM invitations WHERE id=${id} LIMIT 1 FOR UPDATE`;
       if (!found.length) throw new Error("INVITE_NOT_REISSUABLE");
-      if (found[0].is_expired) {
+      const existing = await tx`SELECT id FROM users WHERE LOWER(username)=LOWER(${found[0].username}) LIMIT 1`;
+      if (existing.length) throw new Error("USERNAME_EXISTS");
+      const needsReservation = Boolean(found[0].accepted_at) || Boolean(found[0].is_expired);
+      if (needsReservation) {
+        const duplicatePending = await tx`SELECT id FROM invitations WHERE LOWER(username)=LOWER(${found[0].username}) AND accepted_at IS NULL AND id<>${id} LIMIT 1`;
+        if (duplicatePending.length) throw new Error("INVITE_ALREADY_PENDING");
         const counts = await tx`
           SELECT
             (SELECT COUNT(*)::int FROM users WHERE is_active=TRUE) +
@@ -87,12 +92,10 @@ export async function PATCH(request: Request) {
         `;
         if (Number(counts[0].reserved_count) >= getWorkspaceMemberLimit()) throw new Error("TEAM_LIMIT");
       }
-      const existing = await tx`SELECT id FROM users WHERE LOWER(username)=LOWER(${found[0].username}) LIMIT 1`;
-      if (existing.length) throw new Error("USERNAME_EXISTS");
       const rows = await tx`
         UPDATE invitations
-        SET token_hash=${tokenHash}, expires_at=NOW() + INTERVAL '72 hours'
-        WHERE id=${id} AND accepted_at IS NULL
+        SET token_hash=${tokenHash}, expires_at=NOW() + INTERVAL '72 hours', accepted_at=NULL
+        WHERE id=${id}
         RETURNING id, username, name, role, can_upload, expires_at, accepted_at, created_at
       `;
       return rows[0];
@@ -102,7 +105,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ invitation: renewed, inviteUrl: `${base}/accept-invite?token=${token}` });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (message === "INVITE_NOT_REISSUABLE") return NextResponse.json({ error: "This invitation has already been accepted or no longer exists." }, { status: 409 });
+    if (message === "INVITE_NOT_REISSUABLE") return NextResponse.json({ error: "This invitation no longer exists." }, { status: 404 });
+    if (message === "INVITE_ALREADY_PENDING") return NextResponse.json({ error: "A newer pending invitation already exists for this username." }, { status: 409 });
     if (message === "TEAM_LIMIT") return NextResponse.json({ error: `The workspace limit is ${getWorkspaceMemberLimit()} active or invited accounts.` }, { status: 409 });
     if (message === "USERNAME_EXISTS") return NextResponse.json({ error: "This username already has an active account." }, { status: 409 });
     return NextResponse.json({ error: "Could not create a new activation link." }, { status: 500 });
