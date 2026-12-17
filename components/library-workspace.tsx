@@ -127,10 +127,6 @@ export default function LibraryWorkspace(props: Props) {
     }
   }, [manageSubjectId, subjects]);
 
-  useEffect(() => {
-    if (manageTermId && !manageSubjectId) setSubjectTermId(manageTermId);
-  }, [manageTermId, manageSubjectId]);
-
   async function send(method: "POST" | "PATCH" | "DELETE", url: string, body: Record<string, string>) {
     setManagerBusy(true);
     setManagerError("");
