@@ -1,0 +1,52 @@
+# iG Study — Vercel deployment
+
+## 1. Import the repository
+- In Vercel, choose **Add New → Project**.
+- Import `3laaelghandour-source/ig-study`.
+- Keep the repository **Private**.
+- Framework preset: Next.js. Node.js runtime: 22.x.
+
+## 2. Create PostgreSQL
+- Add a Neon PostgreSQL database from the Vercel Marketplace, or create one in Neon and connect it.
+- Add its pooled connection string as `DATABASE_URL` in Vercel Project → Settings → Environment Variables.
+- Include Production, Preview, and Development as needed.
+
+## 3. Create private file storage
+- In the Vercel project, open Storage → Create Storage → Blob.
+- Choose **Private** access. Do not choose Public.
+- Connect it to this project.
+- Ensure `BLOB_READ_WRITE_TOKEN` is available to the project. This is used only on the server.
+
+## 4. Add application secrets
+Generate two different random values (at least 32 bytes each):
+- `SESSION_SECRET`: signs session cookies.
+- `BOOTSTRAP_SECRET`: one-time secret used to create the first owner.
+
+Also set `NEXT_PUBLIC_APP_URL` to the deployed HTTPS URL after the first deployment.
+
+Never use a `NEXT_PUBLIC_` prefix for secrets.
+
+## 5. Initialize the database
+The initial schema is in `db/schema.sql`. Run it once in the Neon SQL Editor, or run `npm run db:init` locally after setting `DATABASE_URL`.
+
+## 6. Create the first owner
+- Open `https://YOUR-VERCEL-DOMAIN/setup`.
+- Enter the exact `BOOTSTRAP_SECRET`, owner name, email, and a strong password.
+- The endpoint only works while the users table is empty.
+- After the owner is created, remove `BOOTSTRAP_SECRET` from Vercel and redeploy.
+
+## 7. Invite the team
+Sign in as owner → Members → create invitations for up to four additional users. Assign Editor/Viewer and upload rights deliberately. Invitations are single-use and expire.
+
+## 8. Verify before uploading real study data
+- Confirm Blob access is Private.
+- Test with two accounts: owner and viewer.
+- Confirm a viewer cannot upload.
+- Confirm private file links require an authenticated session.
+- Test notes, subjects, invitations, trash, and a backup/restore procedure.
+
+## Notes and limits
+- Vercel Functions are stateless; files are never stored on the local filesystem.
+- Large files upload directly from the browser to private Blob using Vercel's token exchange.
+- Private Blob delivery goes through the authenticated application route. Very large media files may have higher delivery cost and function-duration constraints.
+- Add billing/usage alerts in Vercel and Neon before accumulating a large library.
