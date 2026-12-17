@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowUpRight, AudioLines, BookOpen, File, FileImage, FileText,
-  FolderOpen, Image as ImageIcon, Layers3, Pencil, Plus, RefreshCw,
-  Trash2, UploadCloud, Video
+  Archive, ArrowUpRight, AudioLines, BookOpen, ChevronRight, File, FileImage, FileText,
+  Folder, FolderOpen, FolderPlus, Image as ImageIcon, Layers3, Pencil, Plus, RefreshCw,
+  Trash2, UploadCloud, Video, X
 } from "lucide-react";
 
 type Level = { id: string; name: string; sort_order: number; term_count?: number };
@@ -17,6 +17,11 @@ type FileItem = {
   id: string; subject_id: string; subject_name: string; pathname: string; file_name: string;
   content_type: string; size_bytes: string | number; created_at: string;
   term_id?: string | null; term_name?: string | null; level_id?: string | null; level_name?: string | null;
+  folder_id?: string | null; folder_name?: string | null;
+};
+type FolderItem = {
+  id: string; subject_id: string; parent_id: string | null; name: string;
+  child_count?: number; file_count?: number;
 };
 
 type Props = {
@@ -36,7 +41,7 @@ type Props = {
   onTermChange: (id: string) => void;
   onSubjectChange: (id: string) => void;
   onFileKindChange: (kind: string) => void;
-  onUpload: () => void;
+  onUpload: (folderId?: string | null, folderLabel?: string) => void;
   onRefresh: () => Promise<void>;
   onOpenFile: (file: FileItem) => void;
   onDeleteFile: (id: string) => void;
@@ -63,6 +68,20 @@ function relativeDate(value: string, language: "ar" | "en") {
   return date.toLocaleDateString(language === "ar" ? "ar-EG" : "en-US", { day: "numeric", month: "short", year: "numeric" });
 }
 
+function fileCategory(file: FileItem) {
+  const type = (file.content_type || "").toLowerCase();
+  const name = (file.file_name || "").toLowerCase();
+  if (type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  if (type.startsWith("image/") || /\\.(png|jpe?g|webp|gif|bmp|svg|tiff?)$/.test(name)) return "images";
+  if (type.startsWith("audio/") || /\\.(mp3|m4a|wav|ogg|aac|flac|wma)$/.test(name)) return "audio";
+  if (type.startsWith("video/") || /\\.(mp4|webm|mov|mkv|avi|m4v)$/.test(name)) return "video";
+  if (type.includes("zip") || type.includes("compressed") || /\\.(zip|rar|7z|tar|gz)$/.test(name)) return "archives";
+  if (type.includes("word") || type.includes("document") || type.includes("spreadsheet") ||
+      type.includes("excel") || type.includes("powerpoint") || type.startsWith("text/") ||
+      /\\.(docx?|xlsx?|pptx?|rtf|txt|odt|ods|odp|csv)$/.test(name)) return "documents";
+  return "other";
+}
+
 export default function LibraryWorkspace(props: Props) {
   const {
     language, t, levels, terms, subjects, files, selectedLevel, selectedTerm,
@@ -82,6 +101,14 @@ export default function LibraryWorkspace(props: Props) {
   const [managerMode, setManagerMode] = useState<"level" | "term" | "subject">("level");
   const [managerError, setManagerError] = useState("");
   const [managerSuccess, setManagerSuccess] = useState("");
+  const [folders, setFolders] = useState<FolderItem[]>([]);
+  const [foldersLoading, setFoldersLoading] = useState(false);
+  const [folderError, setFolderError] = useState("");
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [folderBusy, setFolderBusy] = useState(false);
+  const [renamingFolderId, setRenamingFolderId] = useState("");
+  const [renameDraft, setRenameDraft] = useState("");
 
   const termsForLevel = useMemo(
     () => terms.filter(term => term.level_id === manageLevelId),
@@ -94,18 +121,144 @@ export default function LibraryWorkspace(props: Props) {
     [subjects, subjectTermId]
   );
 
+  useEffect(() => {
+    setActiveFolderId(null);
+    setFolders([]);
+    setFolderError("");
+    if (!selectedSubject) return;
+    let active = true;
+    setFoldersLoading(true);
+    fetch("/api/folders?subjectId=" + encodeURIComponent(selectedSubject), { cache: "no-store" })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not load subject folders.");
+        if (active) setFolders(data.folders || []);
+      })
+      .catch(error => {
+        if (active) setFolderError(error instanceof Error ? error.message : "Could not load subject folders.");
+      })
+      .finally(() => { if (active) setFoldersLoading(false); });
+    return () => { active = false; };
+  }, [selectedSubject]);
+
+  const folderPath = useMemo(() => {
+    const path: FolderItem[] = [];
+    const seen = new Set<string>();
+    let current = folders.find(folder => folder.id === activeFolderId);
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      path.unshift(current);
+      current = current.parent_id ? folders.find(folder => folder.id === current?.parent_id) : undefined;
+    }
+    return path;
+  }, [folders, activeFolderId]);
+
+  const childFolders = useMemo(
+    () => folders.filter(folder => folder.parent_id === activeFolderId),
+    [folders, activeFolderId]
+  );
+  const filesInFolder = useMemo(
+    () => selectedSubject ? files.filter(file => (file.folder_id || null) === activeFolderId) : files,
+    [files, selectedSubject, activeFolderId]
+  );
+  const categoryTabs = [
+    { value: "all", label: t("All", "الكل"), count: filesInFolder.length },
+    { value: "pdf", label: "PDF", count: filesInFolder.filter(file => fileCategory(file) === "pdf").length },
+    { value: "documents", label: t("Documents", "مستندات"), count: filesInFolder.filter(file => fileCategory(file) === "documents").length },
+    { value: "images", label: t("Images", "صور"), count: filesInFolder.filter(file => fileCategory(file) === "images").length },
+    { value: "audio", label: t("Audio", "صوتيات"), count: filesInFolder.filter(file => fileCategory(file) === "audio").length },
+    { value: "video", label: t("Video", "فيديو"), count: filesInFolder.filter(file => fileCategory(file) === "video").length },
+    { value: "archives", label: t("Archives", "مضغوطات"), count: filesInFolder.filter(file => fileCategory(file) === "archives").length },
+    { value: "other", label: t("Other", "أخرى"), count: filesInFolder.filter(file => fileCategory(file) === "other").length }
+  ];
+  const visibleFileSet = useMemo(
+    () => fileKind === "all" ? filesInFolder : filesInFolder.filter(file => fileCategory(file) === fileKind),
+    [filesInFolder, fileKind]
+  );
   const pageSize = 40;
   const [page, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(files.length / pageSize));
+  const pageCount = Math.max(1, Math.ceil(visibleFileSet.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleFiles = useMemo(
-    () => files.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [files, currentPage]
+    () => visibleFileSet.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [visibleFileSet, currentPage]
   );
 
   useEffect(() => {
     setPage(1);
-  }, [files]);
+  }, [files, selectedSubject, activeFolderId, fileKind]);
+
+  async function refreshFolders() {
+    if (!selectedSubject) return;
+    const response = await fetch("/api/folders?subjectId=" + encodeURIComponent(selectedSubject), { cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not refresh folders.");
+    setFolders(data.folders || []);
+  }
+
+  async function createFolder(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedSubject || !newFolderName.trim()) return;
+    setFolderBusy(true);
+    setFolderError("");
+    try {
+      const response = await fetch("/api/folders", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subjectId: selectedSubject, parentId: activeFolderId, name: newFolderName.trim() })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not create folder.");
+      setNewFolderName("");
+      await refreshFolders();
+    } catch (error) {
+      setFolderError(error instanceof Error ? error.message : "Could not create folder.");
+    } finally { setFolderBusy(false); }
+  }
+
+  async function renameFolder(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedSubject || !renamingFolderId || !renameDraft.trim()) return;
+    setFolderBusy(true);
+    setFolderError("");
+    try {
+      const response = await fetch("/api/folders", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subjectId: selectedSubject, id: renamingFolderId, name: renameDraft.trim() })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not rename folder.");
+      setRenamingFolderId("");
+      setRenameDraft("");
+      await refreshFolders();
+    } catch (error) {
+      setFolderError(error instanceof Error ? error.message : "Could not rename folder.");
+    } finally { setFolderBusy(false); }
+  }
+
+  async function deleteFolder(folder: FolderItem) {
+    if (!selectedSubject) return;
+    if (!window.confirm(t("Delete this empty folder?", "حذف هذا المجلد الفارغ؟"))) return;
+    setFolderBusy(true);
+    setFolderError("");
+    try {
+      const response = await fetch("/api/folders", {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subjectId: selectedSubject, id: folder.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not delete folder.");
+      if (activeFolderId === folder.id) setActiveFolderId(folder.parent_id);
+      await refreshFolders();
+    } catch (error) {
+      setFolderError(error instanceof Error ? error.message : "Could not delete folder.");
+    } finally { setFolderBusy(false); }
+  }
+
+  function uploadToCurrentFolder() {
+    const subjectName = subjects.find(subject => subject.id === selectedSubject)?.name || "";
+    const folderLabel = [subjectName, ...folderPath.map(folder => folder.name)].filter(Boolean).join(" / ");
+    onUpload(activeFolderId, folderLabel);
+  }
 
   useEffect(() => {
     setLevelDraft(levels.find(level => level.id === manageLevelId)?.name || "");
@@ -221,7 +374,7 @@ export default function LibraryWorkspace(props: Props) {
           <div className="panel-title">{t("Browse your study structure", "تصفح الهيكل الدراسي")}</div>
           <div className="section-subtitle">{t("Choose a level, then a semester and a subject. Leave a filter on All to see more.", "اختر المستوى ثم الفصل الدراسي والمادة. اترك أي قائمة على «الكل» لعرض نطاق أوسع.")}</div>
         </div>
-        <span className="pill">{files.length} {t("files", "ملف")}</span>
+        <span className="pill">{filesInFolder.length} {t("files", "ملف")}</span>
       </div>
       <div className="library-filter-grid">
         <label className="library-filter-field">
@@ -245,16 +398,12 @@ export default function LibraryWorkspace(props: Props) {
             {visibleSubjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
           </select>
         </label>
-        <label className="library-filter-field">
-          <span>{t("Content type", "نوع المحتوى")}</span>
-          <select className="filter-select" value={fileKind} onChange={event => onFileKindChange(event.target.value)}>
-            <option value="all">{t("All files", "كل الملفات")}</option>
-            <option value="documents">{t("Documents & PDFs", "مستندات وملفات PDF")}</option>
-            <option value="images">{t("Images", "الصور")}</option>
-            <option value="audio">{t("Audio", "الصوتيات")}</option>
-            <option value="video">{t("Videos", "الفيديو")}</option>
-          </select>
-        </label>
+
+      </div>
+      <div className="file-category-tabs" aria-label={t("Filter file type", "تصفية نوع الملف")}>
+        {categoryTabs.map(tab => <button key={tab.value} type="button" className={fileKind === tab.value ? "active" : ""} onClick={() => onFileKindChange(tab.value)}>
+          <span>{tab.label}</span><small>{tab.count}</small>
+        </button>)}
       </div>
       <div className="library-filter-footer">
         <div className="library-path">
@@ -320,12 +469,50 @@ export default function LibraryWorkspace(props: Props) {
       </div>
     </details>}
 
+    {selectedSubject && <section className="subject-folders panel">
+      <div className="subject-folders-head">
+        <div>
+          <b><Folder size={15}/> {t("Folders inside this subject", "تقسيمات داخل المادة")}</b>
+          <div className="section-subtitle">{t("Create folders and subfolders to keep this subject organized.", "أنشئ مجلدات وتقسيمات فرعية لتنظيم محتوى المادة.")}</div>
+        </div>
+        <span className="pill">{folders.length} {t("folders", "مجلدات")}</span>
+      </div>
+      <div className="folder-breadcrumbs">
+        <button type="button" className={!activeFolderId ? "current" : ""} onClick={() => setActiveFolderId(null)}>{subjects.find(subject => subject.id === selectedSubject)?.name || t("Subject root", "جذر المادة")}</button>
+        {folderPath.map(folder => <span key={folder.id} className="folder-crumb"><ChevronRight size={12}/><button type="button" className={folder.id === activeFolderId ? "current" : ""} onClick={() => setActiveFolderId(folder.id)}>{folder.name}</button></span>)}
+      </div>
+      {folderError && <div className="inline-error">{folderError}</div>}
+      {canManage && <form className="folder-create-row" onSubmit={createFolder}>
+        <FolderPlus size={16}/>
+        <input className="field-input" value={newFolderName} onChange={event => setNewFolderName(event.target.value)} placeholder={t("New folder name", "اسم التقسيم الجديد")} maxLength={100}/>
+        <button className="primary-btn" type="submit" disabled={folderBusy || !newFolderName.trim()}><Plus size={13}/>{t("Add folder", "إضافة تقسيم")}</button>
+      </form>}
+      {foldersLoading ? <div className="folder-empty">{t("Loading folders…", "جارٍ تحميل التقسيمات…")}</div> :
+        childFolders.length ? <div className="folder-grid">{childFolders.map(folder => <div className="folder-card" key={folder.id}>
+          <button type="button" className="folder-open" onClick={() => setActiveFolderId(folder.id)}>
+            <span className="folder-card-icon"><FolderOpen size={19}/></span>
+            <span className="folder-card-copy"><b>{folder.name}</b><small>{Number(folder.child_count || 0)} {t("subfolders", "تقسيمات فرعية")} · {Number(folder.file_count || 0)} {t("files", "ملفات")}</small></span>
+            <ChevronRight size={15}/>
+          </button>
+          {canManage && <div className="folder-card-actions">
+            <button type="button" className="icon-btn" title={t("Rename", "إعادة تسمية")} onClick={() => { setRenamingFolderId(folder.id); setRenameDraft(folder.name); }}><Pencil size={13}/></button>
+            <button type="button" className="icon-btn" title={t("Delete empty folder", "حذف المجلد الفارغ")} onClick={() => void deleteFolder(folder)}><Trash2 size={13}/></button>
+          </div>}
+          {renamingFolderId === folder.id && <form className="folder-rename-row" onSubmit={renameFolder}>
+            <input className="field-input" value={renameDraft} onChange={event => setRenameDraft(event.target.value)} maxLength={100} autoFocus/>
+            <button className="icon-btn" type="submit" disabled={folderBusy || !renameDraft.trim()} title={t("Save", "حفظ")}><Plus size={13}/></button>
+            <button className="icon-btn" type="button" onClick={() => setRenamingFolderId("")} title={t("Cancel", "إلغاء")}><X size={13}/></button>
+          </form>}
+        </div>)}</div> : <div className="folder-empty"><Folder size={18}/>{t("No folders here yet. Add one to create your own sections.", "مفيش تقسيمات هنا لسه. أضف تقسيمًا جديدًا لتنظيم المادة.")}</div>}
+      <div className="folder-footer-note">{activeFolderId ? t("New subfolders will be created inside the current folder.", "أي تقسيم جديد هيتعمل داخل المجلد المفتوح حاليًا.") : t("Folders belong to this subject only. You can create as many nested levels as you need.", "كل التقسيمات دي خاصة بالمادة دي، وتقدر تعمل مستويات فرعية براحتك.")}</div>
+    </section>}
+
     <div className="library-results-heading">
-      <div><b>{t("Library contents", "محتويات المكتبة")}</b><span>{t("All uploads stay together under the selected subject.", "كل الملفات المرفوعة تظهر معًا تحت المادة المحددة.")}</span></div>
-      <span className="pill">{files.length} {t("items", "عنصر")}</span>
+      <div><b>{t("Library contents", "محتويات المكتبة")}</b><span>{selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
+      <span className="pill">{visibleFileSet.length} {t("items", "عنصر")}</span>
     </div>
     <section className="panel library-results">
-      {files.length ? <div className="file-list">{visibleFiles.map(file => <div className="file-row" key={file.id}>
+      {visibleFileSet.length ? <div className="file-list">{visibleFiles.map(file => <div className="file-row" key={file.id}>
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
           <div className="file-name">{file.file_name}</div>
@@ -335,12 +522,12 @@ export default function LibraryWorkspace(props: Props) {
         <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onDeleteFile(file.id)} title={t("Move to trash", "نقل إلى سلة المحذوفات")}><Trash2 size={14}/></button>
       </div>)}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
-        <b>{t("No files match these filters yet", "لا توجد ملفات مطابقة للتصفية الحالية")}</b>
+        <b>{t("No files in this section yet", "مفيش ملفات في التقسيم ده لسه")}</b>
         <p>{t("Upload multiple documents, images, audio recordings, or videos here. They will be grouped automatically by level, semester, and subject.", "ارفع عدة مستندات أو صور أو تسجيلات صوتية أو فيديوهات من هنا، وسيتم تنظيمها تلقائيًا حسب المستوى والفصل والمادة.")}</p>
-        {canUpload && <button className="primary-btn" type="button" onClick={onUpload}><UploadCloud size={14}/>{t("Upload the first files", "ارفع أول الملفات")}</button>}
+        {canUpload && <button className="primary-btn" type="button" onClick={uploadToCurrentFolder}><UploadCloud size={14}/>{t("Upload files here", "ارفع الملفات هنا")}</button>}
       </div>}
-      {files.length > pageSize && <div className="library-pagination">
-        <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, files.length)} {t("of", "من")} {files.length}</span>
+      {visibleFileSet.length > pageSize && <div className="library-pagination">
+        <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleFileSet.length)} {t("of", "من")} {visibleFileSet.length}</span>
         <div>
           <button className="secondary-btn" type="button" disabled={currentPage <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>{t("Previous", "السابق")}</button>
           <span>{currentPage} / {pageCount}</span>
