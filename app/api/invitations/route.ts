@@ -11,7 +11,10 @@ export async function GET() {
   try {
     const user = await requireUser();
     if (user.role !== "owner") return NextResponse.json({ error: "Owner access required." }, { status: 403 });
-    const rows = await db()`SELECT id, username, name, role, can_upload, expires_at, accepted_at, created_at FROM invitations ORDER BY created_at DESC LIMIT 500`;
+    const rows = await db()`SELECT i.id, i.username, i.name, i.role, i.can_upload, i.expires_at, i.accepted_at, i.created_at
+      FROM invitations i
+      WHERE i.accepted_at IS NULL OR NOT EXISTS (SELECT 1 FROM users u WHERE LOWER(u.username)=LOWER(i.username))
+      ORDER BY i.created_at DESC`;
     return NextResponse.json({ invitations: rows, accountLimit: getWorkspaceMemberLimit() });
   } catch {
     return NextResponse.json({ error: "Could not load invitations." }, { status: 401 });

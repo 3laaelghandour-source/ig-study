@@ -362,6 +362,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||"Could not delete member.");
       setMembers(old=>old.filter(item=>item.id!==member.id));
+      setMembersReload(value=>value+1);
     }catch(actionError){
       setMembersError(actionError instanceof Error?actionError.message:(language==="ar"?"تعذر حذف الحساب.":"Could not delete member."));
     }finally{setMemberActionId("");}
