@@ -10,7 +10,7 @@ export default function SetupPage() {
   const router = useRouter();
   const { language, t } = useLanguage();
   const [available, setAvailable] = useState<boolean | null>(null);
-  const [username,setUsername]=useState("");
+  const [username,setUsername]=useState("iGhandour");
   const [password,setPassword]=useState("");
   const [secret,setSecret]=useState("");
   const [error,setError]=useState("");
