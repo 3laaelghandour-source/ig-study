@@ -601,24 +601,22 @@ export default function LibraryWorkspace(props: Props) {
 
     {!controlMode && <section className="library-filter-panel">
       <div className="library-filter-heading">
-        <div className="library-section-icon"><Layers3 size={17}/></div>
-        <div>
+        <div className="library-filter-copy">
           <div className="panel-title">{favoritesOnly ? t("Your saved files", "ملفاتك المحفوظة") : recentOnly ? t("Your recent activity", "نشاطك الأخير") : t("Browse your study structure", "تصفح الهيكل الدراسي")}</div>
-          <div className="section-subtitle">{favoritesOnly ? t("Filter your personal favorites by format and study type.", "صفّ مفضلاتك حسب نوع الملف والمحتوى الدراسي.") : recentOnly ? t("Filter the files you have opened recently.", "صفّ الملفات التي فتحتها مؤخرًا.") : t("Choose a level, then a semester and a subject. Leave a filter on All to see more.", "اختر المستوى ثم الفصل الدراسي والمادة. اترك أي قائمة على «الكل» لعرض نطاق أوسع.")}</div>
+          <div className="section-subtitle">{favoritesOnly ? t("Filter your personal favorites by format and study type.", "صفّ مفضلاتك حسب نوع الملف والمحتوى الدراسي.") : recentOnly ? t("Filter the files you have opened recently.", "صفّ الملفات التي فتحتها مؤخرًا.") : t("Select a level, semester, and subject to narrow the library.", "حدد المستوى والفصل والمادة لتضييق محتوى المكتبة.")}</div>
         </div>
         <span className="pill">{filesInFolder.length} {t("files", "ملف")}</span>
       </div>
       {!favoritesOnly && !recentOnly && <div className="library-hierarchy-picker" aria-label={t("Study structure", "الهيكل الدراسي")}>
         <label className="hierarchy-field">
-          <span className="hierarchy-field-label"><i>01</i>{t("Study level", "المستوى الدراسي")}</span>
+          <span className="hierarchy-field-label">{t("Study level", "المستوى الدراسي")}</span>
           <CustomSelect className="filter-select" value={selectedLevel} onChange={value => { onLevelChange(value); onTermChange(""); onSubjectChange(""); }} searchable options={[
             {value:"",label:t("All levels", "كل المستويات")},
             ...levels.map(level=>({value:level.id,label:level.name,meta:String(level.term_count ?? "")}))
           ]}/>
         </label>
-        <span className="hierarchy-connector" aria-hidden="true"><ChevronRight size={15}/></span>
         <label className="hierarchy-field">
-          <span className="hierarchy-field-label"><i>02</i>{t("Semester", "الفصل الدراسي")}</span>
+          <span className="hierarchy-field-label">{t("Semester", "الفصل الدراسي")}</span>
           <CustomSelect className="filter-select" value={selectedTerm} onChange={value => {
             const term = terms.find(item => item.id === value);
             if (value && term?.level_id) onLevelChange(term.level_id);
@@ -629,9 +627,8 @@ export default function LibraryWorkspace(props: Props) {
             ...visibleTerms.map(term=>({value:term.id,label:term.name,meta:term.level_name||""}))
           ]}/>
         </label>
-        <span className="hierarchy-connector" aria-hidden="true"><ChevronRight size={15}/></span>
         <label className="hierarchy-field">
-          <span className="hierarchy-field-label"><i>03</i>{t("Subject", "المادة")}</span>
+          <span className="hierarchy-field-label">{t("Subject", "المادة")}</span>
           <CustomSelect className="filter-select" value={selectedSubject} onChange={value => {
             const subject = subjects.find(item => item.id === value);
             if (value && subject) {
@@ -671,9 +668,8 @@ export default function LibraryWorkspace(props: Props) {
     {!controlMode && !favoritesOnly && !recentOnly && !selectedSubject && directorySubjects.length > 0 && <section className="subject-directory">
       <div className="subject-directory-heading">
         <div>
-          <div className="eyebrow">{t("YOUR STUDY AREAS", "مساحاتك الدراسية")}</div>
-          <b>{selectedTerm ? terms.find(item => item.id === selectedTerm)?.name : selectedLevel ? levels.find(item => item.id === selectedLevel)?.name : t("Browse by subject", "تصفح حسب المادة")}</b>
-          <span>{t("Choose a subject to open its folders and study files.", "اختار المادة لفتح مجلداتها وملفاتها الدراسية.")}</span>
+          <b>{selectedTerm ? terms.find(item => item.id === selectedTerm)?.name : selectedLevel ? levels.find(item => item.id === selectedLevel)?.name : t("Subjects", "المواد الدراسية")}</b>
+          <span>{t("Choose a subject to view its files.", "اختر مادة لعرض ملفاتها.")}</span>
         </div>
         <span className="subject-directory-count">{directorySubjects.length} {t("subjects", "مواد")}</span>
       </div>
@@ -694,7 +690,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>
     </section>}
 
-    {controlMode && canManage && !favoritesOnly && !recentOnly && <details className="library-manager" open>
+    {controlMode && canManage && !favoritesOnly && !recentOnly && <details className="library-manager">
       <summary>
         <div className="library-section-icon"><Pencil size={16}/></div>
         <div className="library-manager-summary">
