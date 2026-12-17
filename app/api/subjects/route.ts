@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 const SUBJECT_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 function cleanName(value: unknown) {
-  return typeof value === "string" ? value.trim().replace(/\\s+/g, " ") : "";
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
 async function subjectListing(userId: string, owner: boolean) {
