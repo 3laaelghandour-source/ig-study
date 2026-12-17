@@ -737,7 +737,7 @@ export default function LibraryWorkspace(props: Props) {
       {visibleFileSet.length ? <div className="file-list">{visibleFiles.map(file => {
         const duplicateCount = Number(file.duplicate_count || 0);
         return <div className={"file-row "+(selectedFileIds.includes(file.id) ? "selected" : "")} key={file.id}>
-        {canManage && selectedSubject && !favoritesOnly && <input className="file-select-checkbox" type="checkbox" checked={selectedFileIds.includes(file.id)} onChange={event => toggleSelectedFile(file.id, event.target.checked)} aria-label={t("Select file", "تحديد الملف")}/>}
+        {canManage && selectedSubject && !favoritesOnly && !recentOnly && <input className="file-select-checkbox" type="checkbox" checked={selectedFileIds.includes(file.id)} onChange={event => toggleSelectedFile(file.id, event.target.checked)} aria-label={t("Select file", "تحديد الملف")}/>}
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
           <div className="file-name">{file.file_name}{duplicateCount > 1 && <span className="file-duplicate-label">{t("Exact copy ×", "نسخة مطابقة ×")}{duplicateCount}</span>}</div>
@@ -755,7 +755,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>})}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
         <b>{t("No files in this section yet", "مفيش ملفات في التقسيم ده لسه")}</b>
-        <p>{favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : t("Choose another filter or upload new material into this section.", "جرّب تصفية أخرى أو ارفع ملفات جديدة إلى هذا القسم.")}</p>
+        <p>{favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : recentOnly ? t("Open a file from your library and it will appear here.", "افتح ملفًا من مكتبتك وسيظهر هنا.") : t("Choose another filter or upload new material into this section.", "جرّب تصفية أخرى أو ارفع ملفات جديدة إلى هذا القسم.")}</p>
       </div>}
       {visibleFileSet.length > pageSize && <div className="library-pagination">
         <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleFileSet.length)} {t("of", "من")} {visibleFileSet.length}</span>
@@ -774,7 +774,7 @@ export default function LibraryWorkspace(props: Props) {
           <label className="library-filter-field"><span>{t("Tags — separate with commas", "وسوم — افصل بينها بفواصل")}</span><input className="field-input" value={detailsTags} onChange={event => setDetailsTags(event.target.value)} maxLength={500} readOnly={!canManage} placeholder={t("anatomy, lecture 1, revision", "تشريح، محاضرة 1، مراجعة")}/></label>
           {versionsError && <div className="inline-error">{versionsError}</div>}
           {(canManage || canUpload) && <div className="details-form-actions">
-            {canUpload && <button className="secondary-btn" type="button" onClick={replaceCurrentFile}>{t("Replace with new version", "استبدال بنسخة جديدة")}</button>}
+            {canManage && canUpload && <button className="secondary-btn" type="button" onClick={replaceCurrentFile}>{t("Replace with new version", "استبدال بنسخة جديدة")}</button>}
             {canManage && <button className="primary-btn" type="submit" disabled={detailsSaving}>{detailsSaving ? t("Saving…","جارٍ الحفظ…") : t("Save details","حفظ التفاصيل")}</button>}
           </div>}
         </form>
