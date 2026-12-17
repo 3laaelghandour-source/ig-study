@@ -245,19 +245,36 @@ html[dir="rtl"] .bootstrap-help { direction:rtl; }
 /* Unified library workspace */
 .filter-select {
   appearance: none;
+  -webkit-appearance: none;
   color-scheme: dark;
-  padding-right: 36px;
+  min-height: 40px;
+  padding: 9px 38px 9px 12px;
+  line-height: 1.35;
+  font-size: 12px;
+  cursor: pointer;
+  background-color: var(--panel);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2393A9C4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
 }
 :root[data-theme="light"] .filter-select { color-scheme: light; }
-.filter-select option { background: var(--panel); color: var(--text); }
+.filter-select option,
+.filter-select optgroup {
+  background: var(--panel);
+  color: var(--text);
+}
+.filter-select option { padding: 8px 10px; }
 .filter-select:disabled { opacity: .48; cursor: not-allowed; }
 .filter-select:hover:not(:disabled), .field-input:hover, .field-textarea:hover {
   border-color: color-mix(in srgb, var(--blue) 30%, var(--line));
 }
+.filter-select:focus-visible {
+  border-color: color-mix(in srgb, var(--blue) 65%, var(--line));
+  box-shadow: 0 0 0 3px var(--blue-bg);
+  outline: 0;
+}
+
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--blue) 75%, transparent);
   outline-offset: 2px;
@@ -335,7 +352,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .library-results .file-meta { line-height:1.5; }
 :root[data-theme="light"] .library-filter-panel { box-shadow:0 12px 35px rgba(34,65,110,.06); }
 :root[data-theme="light"] .library-manager-card { background:var(--panel-2); }
-html[dir="rtl"] .filter-select { background-position:left 12px center; padding-left:36px; padding-right:11px; }
+html[dir="rtl"] .filter-select { background-position:left 12px center; padding-left:38px; padding-right:12px; text-align:right; }
 html[dir="rtl"] .library-manager > summary { text-align:right; }
 html[dir="rtl"] .library-manager > summary:after { margin-left:0; margin-right:4px; }
 html[dir="rtl"] .library-filter-field { text-align:right; }
@@ -2108,4 +2125,13 @@ html, body {
 @media (max-width: 640px) {
   .control-upload-panel { align-items: stretch; flex-direction: column; }
   .control-upload-panel .primary-btn { width: 100%; justify-content: center; }
+}
+
+/* Consistent, compact select menus across library and control panel. */
+.filter-select { border-radius:10px; }
+.manager-fields .filter-select, .control-subject-picker .filter-select { min-height:42px; }
+.file-academic-select, .file-move-select, .bulk-select { min-width:130px; max-width:190px; }
+@media (max-width:760px) {
+  .file-academic-select, .file-move-select, .bulk-select { max-width:100%; min-width:0; }
+  .control-subject-picker { padding:13px; }
 }
