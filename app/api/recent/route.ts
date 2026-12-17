@@ -18,9 +18,9 @@ export async function GET() {
         CASE WHEN f.sha256 IS NOT NULL THEN
           (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE AND dup.subject_id=f.subject_id)
         ELSE 0 END AS duplicate_count,
-        (${user.role === "owner"} OR EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_edit=TRUE)) AS can_edit,
-        (${user.role === "owner"} OR EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_delete=TRUE)) AS can_delete,
-        (${user.role === "owner"} OR EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_upload=TRUE)) AS can_upload
+        (${user.role === "owner"} OR (${user.role === "editor"} AND EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_edit=TRUE))) AS can_edit,
+        (${user.role === "owner"} OR (${user.role === "editor"} AND EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_delete=TRUE))) AS can_delete,
+        (${user.role === "owner"} OR (${user.role === "editor"} AND EXISTS (SELECT 1 FROM subject_memberships permission WHERE permission.subject_id=f.subject_id AND permission.user_id=${user.id} AND permission.can_upload=TRUE))) AS can_upload
       FROM file_views v
       JOIN files f ON f.id=v.file_id
       JOIN subjects s ON s.id=f.subject_id

@@ -30,7 +30,9 @@ async function subjectListing(userId: string, owner: boolean) {
       ORDER BY l.sort_order NULLS LAST, l.name, t.sort_order NULLS LAST, t.name, s.name`
     : db()`SELECT s.*, t.name AS term_name, t.level_id, l.name AS level_name,
         (SELECT COUNT(*)::int FROM files f WHERE f.subject_id=s.id AND f.is_deleted=FALSE) AS file_count,
-        m.can_edit AS can_edit, m.can_delete AS can_delete, m.can_upload AS can_upload
+        (${user.role === "editor"} AND m.can_edit) AS can_edit,
+        (${user.role === "editor"} AND m.can_delete) AS can_delete,
+        (${user.role === "editor"} AND m.can_upload) AS can_upload
       FROM subjects s
       JOIN subject_memberships m ON m.subject_id=s.id
       LEFT JOIN academic_terms t ON t.id=s.term_id

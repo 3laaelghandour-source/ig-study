@@ -268,7 +268,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     return list;
   },[files,recentFiles,section,selectedLevel,selectedTerm,selectedSubject,academicKind,search]);
   const uploadableSubjects=user.role==="owner"?subjects:subjects.filter(subject=>subject.can_upload);
-  const canUpload=user.role==="owner"?subjects.length>0:(user.role==="editor"&&user.can_upload&&uploadableSubjects.length>0);
+  const canUpload=user.role==="owner"?subjects.length>0:(user.role==="editor"&&uploadableSubjects.length>0);
   const selectedSubjectInfo=subjects.find(subject=>subject.id===selectedSubject);
   const canEditSelectedSubject=user.role==="owner"||!!selectedSubjectInfo?.can_edit;
   const canUploadSelectedSubject=user.role==="owner"||!!selectedSubjectInfo?.can_upload;
