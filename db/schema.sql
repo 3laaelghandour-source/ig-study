@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL UNIQUE,
+  email TEXT UNIQUE,
   name TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'viewer' CHECK (role IN ('owner','editor','viewer')),
@@ -12,7 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS invitations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT NOT NULL,
+  username TEXT NOT NULL,
+  email TEXT,
   name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('editor','viewer')),
   can_upload BOOLEAN NOT NULL DEFAULT FALSE,
@@ -103,3 +105,5 @@ CREATE INDEX IF NOT EXISTS idx_files_subject ON files(subject_id, is_deleted, cr
 CREATE INDEX IF NOT EXISTS idx_notes_subject ON notes(subject_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_folders_subject ON folders(subject_id, parent_id);
 CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_logs(created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_invitations_pending_username ON invitations (LOWER(username)) WHERE accepted_at IS NULL;
