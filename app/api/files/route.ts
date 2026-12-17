@@ -120,11 +120,11 @@ export async function PATCH(request: Request) {
     if (academicType) {
       await db()`UPDATE files SET academic_type=${academicType} WHERE id=ANY(${idArray}) AND subject_id=${subjectId}`;
     }
-    if (hasDescriptionChange || hasTagsChange) {
-      await db()`UPDATE files SET
-        description=${hasDescriptionChange ? description : null}::text,
-        tags=${hasTagsChange ? db().array(tags, "text") : db().array([], "text")}
-        WHERE id=${ids[0]} AND subject_id=${subjectId}`;
+    if (hasDescriptionChange) {
+      await db()`UPDATE files SET description=${description} WHERE id=${ids[0]} AND subject_id=${subjectId}`;
+    }
+    if (hasTagsChange) {
+      await db()`UPDATE files SET tags=${db().array(tags, "text")} WHERE id=${ids[0]} AND subject_id=${subjectId}`;
     }
 
     await audit(user.id, ids.length > 1 ? "files_organized" : "file_organized", "file", ids[0], {
