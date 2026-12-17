@@ -27,20 +27,21 @@ Also set `NEXT_PUBLIC_APP_URL` to the deployed HTTPS URL after the first deploym
 Never use a `NEXT_PUBLIC_` prefix for secrets.
 
 ## 5. Initialize the database
-The initial schema is in `db/schema.sql`. Run it once in the Neon SQL Editor, or run `npm run db:init` locally after setting `DATABASE_URL`.
+Run `db/schema.sql` and then `db/migrations/001_username_password.sql` in the Neon SQL Editor. Both are safe to run on a database created with the earlier email-based schema. Alternatively, run `npm run db:init` locally after setting `DATABASE_URL`.
 
 ## 6. Create the first owner
 - Open `https://YOUR-VERCEL-DOMAIN/setup`.
-- Enter the exact `BOOTSTRAP_SECRET`, owner name, email, and a strong password.
+- Enter the exact `BOOTSTRAP_SECRET`, your chosen username, and a strong password (at least 12 characters).
+- Usernames must be 3–24 characters using letters, numbers, dot, underscore, or hyphen.
 - The endpoint only works while the users table is empty.
 - After the owner is created, remove `BOOTSTRAP_SECRET` from Vercel and redeploy.
 
 ## 7. Invite the team
-Sign in as owner → Members → create invitations for up to four additional users. Assign Editor/Viewer and upload rights deliberately. Invitations are single-use and expire.
+Sign in as owner → Members → create an invitation by choosing a unique username. The invited person sets their password using the single-use invitation link. Assign Editor/Viewer and upload rights deliberately. Invitations expire after 72 hours.
 
 ## 8. Verify before uploading real study data
 - Confirm Blob access is Private.
-- Test with two accounts: owner and viewer.
+- Test with two accounts using their usernames: owner and viewer.
 - Confirm a viewer cannot upload.
 - Confirm private file links require an authenticated session.
 - Test notes, subjects, invitations, trash, and a backup/restore procedure.
