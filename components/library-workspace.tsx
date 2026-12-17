@@ -49,7 +49,7 @@ type Props = {
   onAcademicKindChange: (kind: string) => void;
   onToggleFavorite: (id: string, isFavorite: boolean) => void;
   onAcademicTypeChange: (id: string, academicType: string) => void;
-  onUpload: (folderId?: string | null, folderLabel?: string, replaceFileId?: string | null, academicType?: string) => void;
+  onUpload: (folderId?: string | null, folderLabel?: string, replaceFileId?: string | null, academicType?: string, subjectId?: string | null) => void;
   onRefresh: () => Promise<void>;
   onOpenFile: (file: FileItem) => void;
   onDeleteFile: (id: string) => void;
@@ -442,7 +442,7 @@ export default function LibraryWorkspace(props: Props) {
     if (!detailsFile) return;
     const subjectName = subjects.find(subject => subject.id === detailsFile.subject_id)?.name || detailsFile.subject_name;
     const folderLabel = [subjectName, detailsFile.folder_path || ""].filter(Boolean).join(" / ");
-    onUpload(detailsFile.folder_id || null, folderLabel, detailsFile.id, detailsFile.academic_type || "other");
+    onUpload(detailsFile.folder_id || null, folderLabel, detailsFile.id, detailsFile.academic_type || "other", detailsFile.subject_id);
     setDetailsFile(null);
   }
 
