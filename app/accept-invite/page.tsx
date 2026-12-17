@@ -1,0 +1,11 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { UserPlus } from "lucide-react";
+
+export default function AcceptInvitePage() {
+  const router=useRouter(); const [password,setPassword]=useState(""); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
+  async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setError("");setBusy(true);try{const token=new URLSearchParams(window.location.search).get("token")||"";const r=await fetch("/api/invitations/accept",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,password})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not accept invitation.");router.replace("/dashboard");router.refresh();}catch(err){setError(err instanceof Error?err.message:"Could not accept invitation.");}finally{setBusy(false);}}
+  return <main className="auth-page"><section className="auth-side"><div className="auth-brand"><span className="brand-mark">iG</span><span>iG Study</span></div><div className="auth-message"><div className="eyebrow">Private workspace invitation</div><h1 className="auth-headline">Join your<br/>study space.</h1><p className="auth-copy">Set your password to accept the invitation. Your access is limited to the permissions assigned by the workspace owner.</p></div><div className="auth-note">INVITE-ONLY MEMBERSHIP</div></section><section className="auth-main"><div className="auth-card"><div className="mobile-brand"><span className="brand-mark">iG</span><b>iG Study</b></div><div className="stat-icon" style={{marginBottom:22}}><UserPlus size={19}/></div><h2 className="auth-title">Accept invitation</h2><p className="auth-desc">Create a secure password for your iG Study account.</p><form onSubmit={submit}><div className="form-field"><label className="field-label">Password (12+ characters)</label><input className="field-input" type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} required/></div>{error&&<div className="inline-error">{error}</div>}<button className="primary-btn" style={{width:"100%",padding:12}} disabled={busy}>{busy?"Joining…":"Accept invitation"}</button></form></div></section></main>;
+}
