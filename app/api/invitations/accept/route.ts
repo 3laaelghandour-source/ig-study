@@ -5,6 +5,24 @@ import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 
+export async function GET(request: Request) {
+  try {
+    const token = new URL(request.url).searchParams.get("token") || "";
+    if (!token || token.length > 200) return NextResponse.json({ error: "Invalid invitation." }, { status: 400 });
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const rows = await db()`
+      SELECT username, name, role, expires_at
+      FROM invitations
+      WHERE token_hash=${tokenHash} AND accepted_at IS NULL AND expires_at > NOW()
+      LIMIT 1
+    `;
+    if (!rows.length) return NextResponse.json({ error: "This invitation is invalid, expired, or already used." }, { status: 404 });
+    return NextResponse.json({ invitation: rows[0] });
+  } catch {
+    return NextResponse.json({ error: "Could not verify invitation." }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
