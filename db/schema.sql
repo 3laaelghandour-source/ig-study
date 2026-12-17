@@ -25,6 +25,21 @@ CREATE TABLE IF NOT EXISTS invitations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Upgrade older email-based installations before creating username indexes.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
+UPDATE users
+SET username = 'user_' || LEFT(REPLACE(id::text, '-', ''), 10)
+WHERE username IS NULL OR BTRIM(username) = '';
+ALTER TABLE users ALTER COLUMN username SET NOT NULL;
+ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+
+ALTER TABLE invitations ADD COLUMN IF NOT EXISTS username TEXT;
+UPDATE invitations
+SET username = 'invite_' || LEFT(REPLACE(id::text, '-', ''), 10)
+WHERE username IS NULL OR BTRIM(username) = '';
+ALTER TABLE invitations ALTER COLUMN username SET NOT NULL;
+ALTER TABLE invitations ALTER COLUMN email DROP NOT NULL;
+
 CREATE TABLE IF NOT EXISTS subjects (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
