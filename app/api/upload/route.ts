@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { head } from "@vercel/blob";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { hasSubjectAccess } from "@/lib/permissions";
@@ -41,11 +42,13 @@ export async function POST(request: Request) {
         };
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
-        const payload = JSON.parse(tokenPayload || "{}") as { userId: string; subjectId: string; folderId: string | null };
-        const name = decodeURIComponent(blob.pathname.split("/").pop() || "Uploaded file");
+        const payload = JSON.parse(tokenPayload || "{}") as { userId: string; subjectId: string; folderId: string | null; fileName?: string };
+        const metadata = await head(blob.pathname);
+        const rawName = typeof (payload as { fileName?: string }).fileName === "string" ? (payload as { fileName: string }).fileName : (blob.pathname.split("/").pop() || "Uploaded file");
+        const name = rawName.replace(/[\\/]/g, "").trim().slice(0, 255) || "Uploaded file";
         const rows = await db()`
           INSERT INTO files (subject_id, folder_id, uploaded_by, file_name, pathname, content_type, size_bytes)
-          VALUES (${payload.subjectId}, ${payload.folderId}, ${payload.userId}, ${name}, ${blob.pathname}, ${blob.contentType || "application/octet-stream"}, ${Number(blob.size || 0)})
+          VALUES (${payload.subjectId}, ${payload.folderId}, ${payload.userId}, ${name}, ${blob.pathname}, ${blob.contentType || "application/octet-stream"}, ${Number(metadata.size || 0)})
           RETURNING id
         `;
         await audit(payload.userId, "file_uploaded", "file", rows[0].id, { name, pathname: blob.pathname });
