@@ -48,6 +48,30 @@ export async function GET(request: Request) {
   }
 }
 
+export async function PATCH(request: Request) {
+  try {
+    const user = await requireUser();
+    const body = await request.json();
+    const id = typeof body?.id === "string" ? body.id : "";
+    const subjectId = typeof body?.subjectId === "string" ? body.subjectId : "";
+    const folderId = typeof body?.folderId === "string" && body.folderId ? body.folderId : null;
+    if (!id || !subjectId) return NextResponse.json({ error: "File and subject are required." }, { status: 400 });
+    if (!(await hasSubjectAccess(user, subjectId, "edit"))) return NextResponse.json({ error: "You cannot organize files in this subject." }, { status: 403 });
+    const found = await db()`SELECT id, subject_id FROM files WHERE id=${id} AND is_deleted=FALSE LIMIT 1`;
+    if (!found.length || found[0].subject_id !== subjectId) return NextResponse.json({ error: "File not found in this subject." }, { status: 404 });
+    if (folderId) {
+      const folder = await db()`SELECT id FROM folders WHERE id=${folderId} AND subject_id=${subjectId} LIMIT 1`;
+      if (!folder.length) return NextResponse.json({ error: "Choose a folder inside this subject." }, { status: 400 });
+    }
+    const rows = await db()`UPDATE files SET folder_id=${folderId} WHERE id=${id} RETURNING id, folder_id`;
+    await audit(user.id, "file_moved", "file", id, { folderId });
+    return NextResponse.json({ file: rows[0] });
+  } catch (error) {
+    const unauthorized = error instanceof Error && error.message === "UNAUTHORIZED";
+    return NextResponse.json({ error: "Could not move file." }, { status: unauthorized ? 401 : 500 });
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     const user = await requireUser();
