@@ -562,12 +562,12 @@ export default function LibraryWorkspace(props: Props) {
       <div className="library-filter-heading">
         <div className="library-section-icon"><Layers3 size={17}/></div>
         <div>
-          <div className="panel-title">{t("Browse your study structure", "تصفح الهيكل الدراسي")}</div>
-          <div className="section-subtitle">{t("Choose a level, then a semester and a subject. Leave a filter on All to see more.", "اختر المستوى ثم الفصل الدراسي والمادة. اترك أي قائمة على «الكل» لعرض نطاق أوسع.")}</div>
+          <div className="panel-title">{favoritesOnly ? t("Your saved files", "ملفاتك المحفوظة") : recentOnly ? t("Your recent activity", "نشاطك الأخير") : t("Browse your study structure", "تصفح الهيكل الدراسي")}</div>
+          <div className="section-subtitle">{favoritesOnly ? t("Filter your personal favorites by format and study type.", "صفّ مفضلاتك حسب نوع الملف والمحتوى الدراسي.") : recentOnly ? t("Filter the files you have opened recently.", "صفّ الملفات التي فتحتها مؤخرًا.") : t("Choose a level, then a semester and a subject. Leave a filter on All to see more.", "اختر المستوى ثم الفصل الدراسي والمادة. اترك أي قائمة على «الكل» لعرض نطاق أوسع.")}</div>
         </div>
         <span className="pill">{filesInFolder.length} {t("files", "ملف")}</span>
       </div>
-      <div className="library-filter-grid">
+      {!favoritesOnly && !recentOnly && <div className="library-filter-grid">
         <label className="library-filter-field">
           <span>{t("Study level", "المستوى الدراسي")}</span>
           <select className="filter-select" value={selectedLevel} onChange={event => onLevelChange(event.target.value)}>
@@ -590,7 +590,7 @@ export default function LibraryWorkspace(props: Props) {
           </select>
         </label>
 
-      </div>
+      </div>}
       <div className="library-filter-group"><span className="library-filter-label">{t("File format", "نوع الملف")}</span><div className="file-category-tabs" aria-label={t("Filter file type", "تصفية نوع الملف")}>
         {categoryTabs.map(tab => <button key={tab.value} type="button" className={fileKind === tab.value ? "active" : ""} onClick={() => onFileKindChange(tab.value)}>
           <span>{tab.label}</span><small>{tab.count}</small>
@@ -601,7 +601,7 @@ export default function LibraryWorkspace(props: Props) {
           <span>{tab.label}</span><small>{tab.count}</small>
         </button>)}
       </div></div>
-      <div className="library-filter-footer">
+      {!favoritesOnly && !recentOnly && <div className="library-filter-footer">
         <div className="library-path">
           <BookOpen size={13}/>
           <span>{selectedLevel ? levels.find(item => item.id === selectedLevel)?.name : t("All levels", "كل المستويات")}</span>
@@ -610,11 +610,11 @@ export default function LibraryWorkspace(props: Props) {
           <span className="path-separator">/</span>
           <strong>{selectedSubject ? subjects.find(item => item.id === selectedSubject)?.name : t("All subjects", "كل المواد")}</strong>
         </div>
-        <button className="text-link" type="button" onClick={() => { onLevelChange(""); onTermChange(""); onSubjectChange(""); onFileKindChange("all"); }}>{t("Clear filters", "مسح التصفية")}</button>
-      </div>
+        <button className="text-link" type="button" onClick={() => { onLevelChange(""); onTermChange(""); onSubjectChange(""); onFileKindChange("all"); onAcademicKindChange("all"); }}>{t("Clear filters", "مسح التصفية")}</button>
+      </div>}
     </section>
 
-    {canManage && <details className="library-manager">
+    {canManage && !favoritesOnly && !recentOnly && <details className="library-manager">
       <summary>
         <div className="library-section-icon"><Pencil size={16}/></div>
         <div className="library-manager-summary">
