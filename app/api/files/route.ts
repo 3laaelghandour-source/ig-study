@@ -8,16 +8,6 @@ export async function GET(request: Request) {
   try {
     const user = await requireUser();
     const subjectId = new URL(request.url).searchParams.get("subjectId");
-    const folderPathCte = `WITH RECURSIVE folder_paths AS (
-      SELECT id, subject_id, parent_id, name::text AS path
-      FROM folders
-      WHERE parent_id IS NULL
-      UNION ALL
-      SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
-      FROM folders child
-      JOIN folder_paths parent ON parent.id = child.parent_id
-    ) `;
-
     let rows;
     if (subjectId) {
       rows = await hasSubjectAccess(user, subjectId, "view")
