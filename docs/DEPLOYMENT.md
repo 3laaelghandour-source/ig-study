@@ -30,7 +30,7 @@ Also set `NEXT_PUBLIC_APP_URL` to the deployed HTTPS URL after the first deploym
 Never use a `NEXT_PUBLIC_` prefix for secrets.
 
 ## 5. Initialize the database
-Run `db/schema.sql` and then `db/migrations/001_username_password.sql` in the Neon SQL Editor. Both are safe to run on a database created with the earlier email-based schema. Alternatively, run `npm run db:init` locally after setting `DATABASE_URL`.
+Run `db/schema.sql`, then `db/migrations/001_username_password.sql`, then `db/migrations/002_library_hierarchy.sql` in the Neon SQL Editor. These statements use safe `IF NOT EXISTS` guards for existing installations. Alternatively, run `npm run db:init` locally after setting `DATABASE_URL`; it applies the schema and both migrations in order.
 
 ## 6. Create the first owner
 - Before deployment, add a strong, random `BOOTSTRAP_SECRET` in Vercel → Project → Settings → Environment Variables.
