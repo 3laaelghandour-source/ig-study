@@ -26,17 +26,14 @@ export async function GET() {
   try {
     const user = await requireUser();
     const [levels, terms] = await Promise.all([
-      db()`SELECT l.*, COUNT(DISTINCT t.id)::int AS term_count
+      db()`SELECT l.*,
+          (SELECT COUNT(*)::int FROM academic_terms t WHERE t.level_id=l.id) AS term_count
         FROM study_levels l
-        LEFT JOIN academic_terms t ON t.level_id=l.id
-        GROUP BY l.id
         ORDER BY l.sort_order, l.name`,
       db()`SELECT t.*, l.name AS level_name,
-          COUNT(DISTINCT s.id)::int AS subject_count
+          (SELECT COUNT(*)::int FROM subjects s WHERE s.term_id=t.id) AS subject_count
         FROM academic_terms t
         JOIN study_levels l ON l.id=t.level_id
-        LEFT JOIN subjects s ON s.term_id=t.id
-        GROUP BY t.id, l.name
         ORDER BY l.sort_order, t.sort_order, t.name`
     ]);
     return NextResponse.json({ levels, terms, role: user.role });
