@@ -1,6 +1,9 @@
 # iG Study — Vercel deployment
 
-## Interface language\nArabic is the default on first visit. The language switch in the login, setup, invitation, and workspace screens changes between Arabic (RTL) and English (LTR), and saves the selection in the browser.\n\n## 1. Import the repository
+## Interface language
+Arabic is the default on first visit. The language switch in the login, setup, invitation, and workspace screens changes between Arabic (RTL) and English (LTR), and saves the selection in the browser.
+
+## 1. Import the repository
 - In Vercel, choose **Add New → Project**.
 - Import `3laaelghandour-source/ig-study`.
 - Keep the repository **Private**.
@@ -30,11 +33,12 @@ Never use a `NEXT_PUBLIC_` prefix for secrets.
 Run `db/schema.sql` and then `db/migrations/001_username_password.sql` in the Neon SQL Editor. Both are safe to run on a database created with the earlier email-based schema. Alternatively, run `npm run db:init` locally after setting `DATABASE_URL`.
 
 ## 6. Create the first owner
-- Open `https://YOUR-VERCEL-DOMAIN/setup`.
-- Enter the exact `BOOTSTRAP_SECRET`, your chosen username, and a strong password (at least 12 characters).
+- Before deployment, add a strong, random `BOOTSTRAP_SECRET` in Vercel → Project → Settings → Environment Variables.
+- Deploy the project. While the users table is empty, the login page automatically displays **Set up owner account**. You can also open `https://YOUR-VERCEL-DOMAIN/setup` directly.
+- Enter the exact setup secret, choose the owner's username, and set a strong password (at least 12 characters).
 - Usernames must be 3–24 characters using letters, numbers, dot, underscore, or hyphen.
-- The endpoint only works while the users table is empty.
-- The API checks the users table inside a database transaction; only the first account can become owner. Once created, setup returns `409` and cannot be used again.\n- Remove `BOOTSTRAP_SECRET` from Vercel after the owner is created and redeploy. The owner account remains usable; no public self-registration is enabled.
+- The setup endpoint checks the users table in a database transaction and permits only the first account to become owner. Once created, setup returns `409` and cannot be used again.
+- Remove `BOOTSTRAP_SECRET` from Vercel after the owner is created and redeploy. The owner account remains usable; public self-registration is never enabled.
 
 ## 7. Invite the team
 Sign in as owner → Members → create an invitation by choosing a unique username. The invited person sets their password using the single-use invitation link. Assign Editor/Viewer and upload rights deliberately. Invitations expire after 72 hours.
