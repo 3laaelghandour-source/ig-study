@@ -106,8 +106,8 @@ export async function PATCH(request: Request) {
     if (academicType && !validAcademicTypes.includes(academicType)) return NextResponse.json({ error: "Choose a valid study content type." }, { status: 400 });
     if (!(await hasSubjectAccess(user, subjectId, "edit"))) return NextResponse.json({ error: "You cannot organize files in this subject." }, { status: 403 });
 
-    const idArray = db().array(ids, "uuid");
-    const found = await db()`SELECT id FROM files WHERE id=ANY(${idArray}) AND subject_id=${subjectId} AND is_deleted=FALSE`;
+    const idArray = db().array(ids);
+    const found = await db()`SELECT id FROM files WHERE id=ANY(${idArray}::uuid[]) AND subject_id=${subjectId} AND is_deleted=FALSE`;
     if (found.length !== ids.length) return NextResponse.json({ error: "One or more files were not found in this subject." }, { status: 404 });
 
     if (hasFolderChange && folderId) {
@@ -116,16 +116,17 @@ export async function PATCH(request: Request) {
     }
 
     if (hasFolderChange) {
-      await db()`UPDATE files SET folder_id=${folderId} WHERE id=ANY(${idArray}) AND subject_id=${subjectId}`;
+      await db()`UPDATE files SET folder_id=${folderId} WHERE id=ANY(${idArray}::uuid[]) AND subject_id=${subjectId}`;
     }
     if (academicType) {
-      await db()`UPDATE files SET academic_type=${academicType} WHERE id=ANY(${idArray}) AND subject_id=${subjectId}`;
+      await db()`UPDATE files SET academic_type=${academicType} WHERE id=ANY(${idArray}::uuid[]) AND subject_id=${subjectId}`;
     }
     if (hasDescriptionChange) {
       await db()`UPDATE files SET description=${description} WHERE id=${ids[0]} AND subject_id=${subjectId}`;
     }
     if (hasTagsChange) {
-      await db()`UPDATE files SET tags=${db().array(tags, "text")} WHERE id=${ids[0]} AND subject_id=${subjectId}`;
+      const tagArray = db().array(tags);
+      await db()`UPDATE files SET tags=${tagArray}::text[] WHERE id=${ids[0]} AND subject_id=${subjectId}`;
     }
 
     await audit(user.id, ids.length > 1 ? "files_organized" : "file_organized", "file", ids[0], {
