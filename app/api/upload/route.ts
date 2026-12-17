@@ -27,7 +27,8 @@ export async function POST(request: Request) {
       request,
       onBeforeGenerateToken: async (_pathname, clientPayload) => {
         const user = await requireUser();
-        const payload = JSON.parse(clientPayload || "{}") as { subjectId?: string; folderId?: string | null };
+        const payload = JSON.parse(clientPayload || "{}") as { subjectId?: string; folderId?: string | null; fileName?: string };
+        const fileName = typeof payload.fileName === "string" ? payload.fileName.replace(/[\\/]/g, "").trim().slice(0, 255) : "Uploaded file";
         const subjectId = payload.subjectId || "";
         if (!(await hasSubjectAccess(user, subjectId, "upload"))) throw new Error("You are not allowed to upload to this subject.");
         if (payload.folderId) {
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
           allowedContentTypes: ALLOWED_TYPES,
           maximumSizeInBytes: 250 * 1024 * 1024,
           addRandomSuffix: true,
-          tokenPayload: JSON.stringify({ userId: user.id, subjectId, folderId: payload.folderId ?? null })
+          tokenPayload: JSON.stringify({ userId: user.id, subjectId, folderId: payload.folderId ?? null, fileName })
         };
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
