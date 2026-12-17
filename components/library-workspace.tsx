@@ -585,7 +585,7 @@ export default function LibraryWorkspace(props: Props) {
           {folders.map(folder => <option key={folder.id} value={folder.id}>{folderDisplayName(folder.id, folders)}</option>)}
         </select>}
         <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onDeleteFile(file.id)} title={t("Move to trash", "نقل إلى سلة المحذوفات")}><Trash2 size={14}/></button>
-      </div>)}</div> : <div className="library-empty">
+      </div>})}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
         <b>{t("No files in this section yet", "مفيش ملفات في التقسيم ده لسه")}</b>
         <p>{t("Choose another file type, or use the upload area above to add material to this section.", "جرّب نوع ملفات تاني، أو استخدم منطقة الرفع الموجودة فوق لإضافة ملفات هنا.")}</p>
