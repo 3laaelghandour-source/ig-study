@@ -554,7 +554,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
           favoritesOnly={section==="favorites"}
           recentOnly={section==="recent"}
           controlMode={section==="control"}
-          canManage={user.role==="owner"}
+          canManage={user.role==="owner"||user.role==="editor"}
           canEdit={canEditSelectedSubject}
           canUpload={canUpload}
           canUploadHere={canUploadSelectedSubject}
