@@ -5,6 +5,10 @@ import { audit } from "@/lib/audit";
 
 const SUBJECT_COLOR = /^#[0-9a-fA-F]{6}$/;
 
+function canManageLibrary(user: { role: string }) {
+  return user.role === "owner" || user.role === "editor";
+}
+
 function cleanName(value: unknown) {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
@@ -58,7 +62,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
-    if (user.role !== "owner") return NextResponse.json({ error: "Only the owner can create subjects." }, { status: 403 });
+    if (!canManageLibrary(user)) return NextResponse.json({ error: "Library management access required." }, { status: 403 });
     const body = await request.json();
     const name = cleanName(body?.name);
     const description = typeof body?.description === "string" ? body.description.trim() : "";
@@ -95,7 +99,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const user = await requireUser();
-    if (user.role !== "owner") return NextResponse.json({ error: "Only the owner can edit subjects." }, { status: 403 });
+    if (!canManageLibrary(user)) return NextResponse.json({ error: "Library management access required." }, { status: 403 });
     const body = await request.json();
     const id = typeof body?.id === "string" ? body.id : "";
     const name = cleanName(body?.name);
@@ -125,7 +129,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const user = await requireUser();
-    if (user.role !== "owner") return NextResponse.json({ error: "Only the owner can remove subjects." }, { status: 403 });
+    if (!canManageLibrary(user)) return NextResponse.json({ error: "Library management access required." }, { status: 403 });
     const body = await request.json();
     const id = typeof body?.id === "string" ? body.id : "";
     if (!id) return NextResponse.json({ error: "Subject id is required." }, { status: 400 });
