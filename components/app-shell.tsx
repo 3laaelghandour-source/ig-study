@@ -8,14 +8,14 @@ import {
   Activity, AudioLines, BookOpen, ChevronRight, File, FileImage, FileText,
   Folder, FolderOpen, HardDrive, Image as ImageIcon, LayoutDashboard, Library,
   LogOut, Menu, Moon, Music2, Plus, Search, Settings, Shield, Sun, StickyNote,
-  Trash2, UploadCloud, Users, Video, X, ArrowUpRight, RotateCcw, LockKeyhole
+  Star, Trash2, UploadCloud, Users, Video, X, ArrowUpRight, RotateCcw, LockKeyhole
 } from "lucide-react";
 
 type User = { id:string; username:string; name:string; role:"owner"|"editor"|"viewer"; can_upload:boolean };
 type Level = { id:string; name:string; sort_order:number; term_count?:number };
 type Term = { id:string; level_id:string; level_name:string; name:string; sort_order:number; subject_count?:number };
 type Subject = { id:string; name:string; description:string; color:string; file_count:number; term_id:string|null; term_name?:string|null; level_id?:string|null; level_name?:string|null };
-type FileItem = { id:string; subject_id:string; subject_name:string; file_name:string; pathname:string; content_type:string; size_bytes:string|number; created_at:string; term_id?:string|null; term_name?:string|null; level_id?:string|null; level_name?:string|null; folder_id?:string|null; folder_name?:string|null; folder_path?:string|null };
+type FileItem = { id:string; subject_id:string; subject_name:string; file_name:string; pathname:string; content_type:string; size_bytes:string|number; created_at:string; term_id?:string|null; term_name?:string|null; level_id?:string|null; level_name?:string|null; folder_id?:string|null; folder_name?:string|null; folder_path?:string|null; academic_type?:string; sha256?:string|null; duplicate_count?:number; is_favorite?:boolean; description?:string; tags?:string[] };
 type Note = { id:string; subject_id:string; title:string; body:string; is_pinned:boolean; updated_at:string };
 type Member = { id:string; name:string; username:string; role:string; can_upload:boolean; is_active:boolean };
 type Invite = { id:string; username:string; name:string; role:string; can_upload:boolean; expires_at:string; accepted_at:string|null };
@@ -25,6 +25,7 @@ const nav = [
   {id:"overview",label:"Overview",icon:LayoutDashboard,group:"Workspace"},
   {id:"library",label:"My Library",icon:Library,group:"Workspace"},
   {id:"notes",label:"Notes",icon:StickyNote,group:"Content"},
+  {id:"favorites",label:"Favorites",icon:Star,group:"Content"},
   {id:"members",label:"Members",icon:Users,group:"Manage"},
   {id:"trash",label:"Trash",icon:Trash2,group:"Manage"},
   {id:"settings",label:"Settings",icon:Settings,group:"Manage"}
@@ -55,6 +56,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   const [selectedLevel,setSelectedLevel]=useState("");
   const [selectedTerm,setSelectedTerm]=useState("");
   const [fileKind,setFileKind]=useState("all");
+  const [academicKind,setAcademicKind]=useState("all");
   const [search,setSearch]=useState("");
   const [theme,setTheme]=useState<"dark"|"light">("dark");
   const [mobileOpen,setMobileOpen]=useState(false);
@@ -76,7 +78,9 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   const [uploadTerm,setUploadTerm]=useState("");
   const [uploadFolderId,setUploadFolderId]=useState<string|null>(null);
   const [uploadFolderLabel,setUploadFolderLabel]=useState("");
+  const [uploadAcademicType,setUploadAcademicType]=useState("other");
   const [uploadFiles,setUploadFiles]=useState<FileList|null>(null);
+  const [uploadQueue,setUploadQueue]=useState<{name:string;status:"queued"|"uploading"|"done"|"error"}[]>([]);
   const [uploadStatus,setUploadStatus]=useState("");
   const { language, setLanguage, t } = useLanguage();
 
@@ -149,10 +153,12 @@ export default function AppShell({initialUser}:{initialUser:User}) {
       if(selectedLevel)list=list.filter(f=>f.level_id===selectedLevel);
       if(selectedTerm)list=list.filter(f=>f.term_id===selectedTerm);
       if(selectedSubject)list=list.filter(f=>f.subject_id===selectedSubject);
+      if(academicKind!=="all")list=list.filter(f=>(f.academic_type||"other")===academicKind);
     }
-    if(search.trim()){const q=search.toLowerCase();list=list.filter(f=>(f.file_name||"").toLowerCase().includes(q)||(f.subject_name||"").toLowerCase().includes(q)||(f.level_name||"").toLowerCase().includes(q)||(f.term_name||"").toLowerCase().includes(q));}
+    if(section==="favorites")list=list.filter(f=>f.is_favorite);
+    if(search.trim()){const q=search.toLowerCase();list=list.filter(f=>(f.file_name||"").toLowerCase().includes(q)||(f.subject_name||"").toLowerCase().includes(q)||(f.level_name||"").toLowerCase().includes(q)||(f.term_name||"").toLowerCase().includes(q)||(f.folder_path||f.folder_name||"").toLowerCase().includes(q)||(f.description||"").toLowerCase().includes(q)||(f.tags||[]).some(tag=>tag.toLowerCase().includes(q)));}
     return list;
-  },[files,section,selectedLevel,selectedTerm,selectedSubject,search]);
+  },[files,section,selectedLevel,selectedTerm,selectedSubject,academicKind,search]);
   const canUpload=user.role==="owner"||(user.role==="editor"&&user.can_upload);
   const open=(m:typeof modal)=>{setError("");if(m==="subject")setSubjectTermId(selectedTerm||terms[0]?.id||"");setModal(m);};
   const go=(s:string)=>{setSection(s);setSearch("");setMobileOpen(false);setError("");};
@@ -169,6 +175,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     setBusy(true);
     setError("");
     const selectedFiles=Array.from(uploadFiles);
+    setUploadQueue(selectedFiles.map(file=>({name:file.name,status:"queued" as const})));
     let uploaded=0;
     let completed=0;
     let nextIndex=0;
@@ -179,15 +186,18 @@ export default function AppShell({initialUser}:{initialUser:User}) {
         const index=nextIndex++;
         if(index>=selectedFiles.length)return;
         const file=selectedFiles[index];
+        setUploadQueue(queue=>queue.map((item,i)=>i===index?{...item,status:"uploading"}:item));
         try{
           await upload(file.name,file,{
             access:"private",
             handleUploadUrl:"/api/upload",
-            clientPayload:JSON.stringify({subjectId:uploadSubject,folderId:uploadFolderId,fileName:file.name})
+            clientPayload:JSON.stringify({subjectId:uploadSubject,folderId:uploadFolderId,fileName:file.name,academicType:uploadAcademicType})
           });
           uploaded++;
+          setUploadQueue(queue=>queue.map((item,i)=>i===index?{...item,status:"done"}:item));
         }catch(err){
           failures.push(file.name+": "+(err instanceof Error?err.message:"Upload failed."));
+          setUploadQueue(queue=>queue.map((item,i)=>i===index?{...item,status:"error"}:item));
         }finally{
           completed++;
           setUploadStatus(
@@ -198,7 +208,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     };
 
     try{
-      await Promise.all(Array.from({length:Math.min(3,selectedFiles.length)},()=>worker()));
+      await Promise.all(Array.from({length:Math.min(2,selectedFiles.length)},()=>worker()));
       await loadCore();
       setUploadStatus(
         language==="ar"
@@ -210,6 +220,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
       }else{
         setModal(null);
         setUploadFiles(null);
+        setUploadQueue([]);
       }
     }catch(err){
       setError(err instanceof Error?err.message:"Unable to finish uploading files.");
@@ -217,7 +228,9 @@ export default function AppShell({initialUser}:{initialUser:User}) {
       setBusy(false);
     }
   }
-  async function trashFile(id:string){if(!confirm("Move this file to Trash?"))return;const r=await fetch("/api/files",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(r.ok){setFiles(old=>old.filter(f=>f.id!==id));setStats(old=>({...old,files:Math.max(0,old.files-1)}));}else{const d=await r.json();setError(d.error||"Unable to delete file.");}}
+  async function trashFile(id:string){if(!confirm(language==="ar"?"نقل الملف إلى سلة المحذوفات؟":"Move this file to Trash?"))return;const r=await fetch("/api/files",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(r.ok){setFiles(old=>old.filter(f=>f.id!==id));setStats(old=>({...old,files:Math.max(0,old.files-1)}));}else{const d=await r.json();setError(d.error||"Unable to delete file.");}}
+  async function toggleFavorite(id:string,isFavorite:boolean){const r=await fetch("/api/favorites",{method:isFavorite?"DELETE":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fileId:id})});const d=await r.json().catch(()=>({}));if(!r.ok){setError(d.error||"Unable to update favorite.");return;}setFiles(old=>old.map(file=>file.id===id?{...file,is_favorite:!isFavorite}:file));}
+  async function updateAcademicType(id:string,academicType:string){const file=files.find(item=>item.id===id);if(!file)return;const r=await fetch("/api/files",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,subjectId:file.subject_id,academicType})});const d=await r.json().catch(()=>({}));if(!r.ok){setError(d.error||"Unable to update study type.");return;}setFiles(old=>old.map(item=>item.id===id?{...item,academic_type:academicType}:item));}
   async function restore(id:string){const r=await fetch("/api/trash",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(r.ok){setTrash(old=>old.filter(f=>f.id!==id));loadCore();}else setError("Unable to restore file.");}
   async function logout(){await fetch("/api/auth/logout",{method:"POST"});window.location.href="/login";}
   function startUpload(folderId:string|null=null,folderLabel=""){
@@ -228,28 +241,28 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     const subjectId=preferred?.id||subjects.find(subject=>subject.term_id===termId)?.id||"";
     setUploadLevel(levelId);setUploadTerm(termId);setUploadSubject(subjectId);
     setUploadFolderId(folderId);setUploadFolderLabel(folderLabel||(subjectId?(subjects.find(subject=>subject.id===subjectId)?.name||""):""));
-    setUploadFiles(null);setUploadStatus("");open("upload");
+    setUploadFiles(null);setUploadQueue([]);setUploadAcademicType("other");setUploadStatus("");open("upload");
   }
 
-  const title=t(nav.find(n=>n.id===section)?.label||"Overview",({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[section]||"نظرة عامة");
+  const title=t(nav.find(n=>n.id===section)?.label||"Overview",({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",favorites:"المفضلة",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[section]||"نظرة عامة");
   const hello=user.name.split(" ")[0]||"there";
 
   return <div className="app-frame">
     <aside className={"sidebar "+(mobileOpen?"open":"")}>
       <div className="brand"><div className="brand-mark">iG</div><div><div className="brand-name">iG Study</div><div className="brand-sub">{t("Academic workspace","مساحة أكاديمية")}</div></div></div>
-      {["Workspace","Content","Manage"].map(group=><div key={group}><div className="nav-label">{t(group,group==="Workspace"?"مساحة العمل":group==="Content"?"المحتوى":"الإدارة")}</div><div className="nav-list">{nav.filter(n=>n.group===group&&(n.id!=="members"||user.role==="owner")).map(item=>{const I=item.icon;return <button key={item.id} className={"nav-link "+(section===item.id?"active":"")} onClick={()=>go(item.id)}><I size={17}/>{t(item.label,({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[item.id]||item.label)}</button>;})}</div></div>)}
+      {["Workspace","Content","Manage"].map(group=><div key={group}><div className="nav-label">{t(group,group==="Workspace"?"مساحة العمل":group==="Content"?"المحتوى":"الإدارة")}</div><div className="nav-list">{nav.filter(n=>n.group===group&&(n.id!=="members"||user.role==="owner")).map(item=>{const I=item.icon;return <button key={item.id} className={"nav-link "+(section===item.id?"active":"")} onClick={()=>go(item.id)}><I size={17}/>{t(item.label,({overview:"نظرة عامة",library:"مكتبتي",audio:"مكتبة الصوتيات",images:"أرشيف الصور",notes:"الملاحظات",favorites:"المفضلة",members:"الأعضاء",trash:"سلة المحذوفات",settings:"الإعدادات"} as Record<string,string>)[item.id]||item.label)}</button>;})}</div></div>)}
       <div className="nav-spacer"/>
       <div className="sidebar-bottom"><div className="member-mini"><div className="avatar">{user.name.charAt(0).toUpperCase()}</div><div style={{minWidth:0,flex:1}}><div className="member-name">{user.name}</div><div className="member-role">{t(user.role,user.role==="owner"?"المالك":user.role==="editor"?"محرر":"مشاهد")}</div></div><button className="icon-btn" style={{width:30,height:30}} title={t("Sign out","تسجيل الخروج")} onClick={logout}><LogOut size={14}/></button></div><button className="nav-link" onClick={()=>setTheme(theme==="dark"?"light":"dark")}>{theme==="dark"?<Sun size={17}/>:<Moon size={17}/>}{t("Switch to "+(theme==="dark"?"light":"dark")+" mode","التبديل إلى الوضع "+(theme==="dark"?"الفاتح":"الداكن"))}</button></div>
     </aside>
     {mobileOpen&&<button aria-label={t("Close menu","إغلاق القائمة")} onClick={()=>setMobileOpen(false)} style={{position:"fixed",inset:0,zIndex:20,border:0,background:"rgba(0,0,0,.45)"}}/>}
     <main className="main-area">
-      <header className="topbar"><div style={{display:"flex",alignItems:"center",gap:12}}><button className="icon-btn mobile-toggle" onClick={()=>setMobileOpen(true)}><Menu size={17}/></button><div className="breadcrumb"><span>iG Study</span><ChevronRight size={13}/><strong>{title}</strong></div></div><div className="top-actions"><label className="search-box"><Search size={15}/><input placeholder={t("Search your library…","ابحث في مكتبتك…")} value={search} onChange={e=>setSearch(e.target.value)}/></label><button className="secondary-btn" style={{whiteSpace:"nowrap"}} onClick={()=>setLanguage(language==="ar"?"en":"ar")} title={t("Switch language","تغيير اللغة")}>{language==="ar"?"English":"العربية"}</button><button className="icon-btn" onClick={()=>setTheme(theme==="dark"?"light":"dark")} title={t("Toggle theme","تغيير المظهر")}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button>{canUpload&&section!=="library"&&<button className="primary-btn" onClick={()=>startUpload()}><UploadCloud size={15}/><span>{t("Upload","رفع ملف")}</span></button>}</div></header>
+      <header className="topbar"><div style={{display:"flex",alignItems:"center",gap:12}}><button className="icon-btn mobile-toggle" onClick={()=>setMobileOpen(true)}><Menu size={17}/></button><div className="breadcrumb"><span>iG Study</span><ChevronRight size={13}/><strong>{title}</strong></div></div><div className="top-actions"><label className="search-box"><Search size={15}/><input placeholder={t("Search your library…","ابحث في مكتبتك…")} value={search} onChange={e=>setSearch(e.target.value)}/></label><button className="secondary-btn" style={{whiteSpace:"nowrap"}} onClick={()=>setLanguage(language==="ar"?"en":"ar")} title={t("Switch language","تغيير اللغة")}>{language==="ar"?"English":"العربية"}</button><button className="icon-btn" onClick={()=>setTheme(theme==="dark"?"light":"dark")} title={t("Toggle theme","تغيير المظهر")}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button>{canUpload&&section!=="library"&&section!=="favorites"&&<button className="primary-btn" onClick={()=>startUpload()}><UploadCloud size={15}/><span>{t("Upload","رفع ملف")}</span></button>}</div></header>
       <div className="content">
         {isLoading&&<div className="workspace-loading"><span className="workspace-loading-dot"/>{t("Syncing workspace…","جارٍ تحديث مساحة العمل…")}</div>}
         {error&&<div className="inline-error workspace-error"><span>{language==="ar"?"حدث خطأ: "+error:error}</span><div><button className="text-link" onClick={()=>void loadCore()}>{t("Retry","إعادة المحاولة")}</button><button className="text-link" onClick={()=>setError("")}>{t("Dismiss","إخفاء")}</button></div></div>}
         {section==="overview"&&<><PageHeading eyebrow={t("Your workspace","مساحة العمل")} title={t("Good to see you, "+hello+".","مرحبًا بعودتك، "+hello+".")} description={t("Your college materials, neatly collected and ready when you need them.","مواد دراستك وملفاتك كلها منظمة وجاهزة وقت ما تحتاجها.")} right={<button className="secondary-btn" onClick={()=>loadCore()}><Activity size={14}/> {t("Refresh","تحديث")}</button>}/><div className="hero-card"><div className="hero-copy"><div className="hero-kicker">{t("A calmer way to study","طريقة أهدأ لتنظيم دراستك")}</div><h2 className="hero-title">{t("Your knowledge, in one place.","كل معرفتك في مكان واحد.")}</h2><div className="hero-description">{t("Keep every lecture, recording, image, and important thought organized in your private academic library.","نظّم المحاضرات والتسجيلات والصور وملاحظاتك داخل مكتبتك الأكاديمية الخاصة.")}</div></div><div className="hero-orb"><BookOpen size={37}/></div></div><div className="stats-grid"><Stat icon={BookOpen} label={t("Subjects","المواد")} value={String(stats.subjects)} foot={t("Organized study areas","مواد دراسية منظمة")}/><Stat icon={FileText} label={t("Files & media","الملفات والوسائط")} value={String(stats.files)} foot={t("Across your library","في مكتبتك")}/><Stat icon={StickyNote} label={t("Notes","الملاحظات")} value={String(stats.notes)} foot={t("Saved knowledge","ملاحظاتك المحفوظة")}/><Stat icon={HardDrive} label={t("Storage used","المساحة المستخدمة")} value={bytes(stats.bytes)} foot={t("Expandable cloud storage","تخزين سحابي قابل للتوسع")}/></div><div className="section-row"><div><div className="section-title">{t("Your subjects","موادك الدراسية")}</div><div className="section-subtitle">{t("Jump back into a study area","ارجع بسرعة إلى أي مادة")}</div></div>{user.role==="owner"&&<button className="text-link" onClick={()=>open("subject")}>{t("+ Add subject","إضافة مادة")}</button>}</div>{subjects.length?<div className="subject-grid">{subjects.slice(0,6).map(s=><button className="subject-card" key={s.id} onClick={()=>{setSelectedSubject(s.id);go("library");}}><div className="subject-icon"><FolderOpen size={18}/></div><div className="subject-name">{s.name}</div><div className="subject-meta"><span>{s.file_count||0} {t("files","ملف")}</span><span>{t("Open","فتح")} <ArrowUpRight size={11}/></span></div></button>)}</div>:<Empty icon={Library} title={t("Your library is ready","مكتبتك جاهزة")} text={t("Create your first subject to start organizing lectures, images, audio, and notes.","أنشئ أول مادة لتبدأ تنظيم المحاضرات والصور والتسجيلات والملاحظات.")} action={user.role==="owner"?()=>open("subject"):undefined} actionLabel={t("Create first subject","إنشاء أول مادة")}/>}<div className="split-grid" style={{marginTop:25}}><div className="panel"><div className="panel-head"><span className="panel-title">{t("Recent files","أحدث الملفات")}</span><button className="text-link" onClick={()=>go("library")}>{t("View library","عرض المكتبة")}</button></div><div className="file-list">{files.slice(0,5).map(f=><FileRow language={language} key={f.id} item={f} onOpen={()=>window.open("/api/files/stream?pathname="+encodeURIComponent(f.pathname),"_blank")} onDelete={()=>trashFile(f.id)}/>) }{!files.length&&<div style={{padding:16}}><Empty icon={File} title={t("No files yet","لا توجد ملفات بعد")} text={t("Uploaded material will appear here.","ستظهر الملفات التي ترفعها هنا.")}/></div>}</div></div><div className="panel"><div className="panel-head"><span className="panel-title">{t("Recent activity","النشاط الأخير")}</span><Activity size={15}/></div><div className="panel-body">{activity.length?activity.slice(0,7).map((a,i)=><div className="activity-item" key={i}><span className="activity-dot"/><span className="activity-text"><b>{a.user_name||"A member"}</b> {activityLabel(a.action,language)}{a.details?.name?" · "+a.details.name:""}</span><span className="activity-time">{ago(a.created_at,language)}</span></div>):<p className="muted" style={{fontSize:11}}>{t("Activity appears here as your team works.","سيظهر النشاط هنا أثناء استخدام الفريق.")}</p>}</div></div></div></>}
 
-        {section==="library"&&<LibraryWorkspace
+        {(section==="library"||section==="favorites")&&<LibraryWorkspace
           language={language}
           t={t}
           levels={levels}
@@ -260,12 +273,17 @@ export default function AppShell({initialUser}:{initialUser:User}) {
           selectedTerm={selectedTerm}
           selectedSubject={selectedSubject}
           fileKind={fileKind}
+          academicKind={academicKind}
+          favoritesOnly={section==="favorites"}
           canManage={user.role==="owner"}
           canUpload={canUpload}
           onLevelChange={id=>{setSelectedLevel(id);setSelectedTerm("");setSelectedSubject("");}}
           onTermChange={id=>{setSelectedTerm(id);setSelectedSubject("");}}
           onSubjectChange={setSelectedSubject}
           onFileKindChange={setFileKind}
+          onAcademicKindChange={setAcademicKind}
+          onToggleFavorite={toggleFavorite}
+          onAcademicTypeChange={updateAcademicType}
           onUpload={startUpload}
           onRefresh={loadCore}
           onOpenFile={file=>window.open("/api/files/stream?pathname="+encodeURIComponent(file.pathname),"_blank")}
@@ -287,7 +305,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null);}}><div className="modal"><div className="modal-head"><div className="modal-title">{modal==="subject"?t("Create a subject","إنشاء مادة"):modal==="note"?t("New study note","ملاحظة دراسية جديدة"):modal==="upload"?t("Upload study material","رفع محتوى دراسي"):t("Invite a member","دعوة عضو")}</div><button className="icon-btn" onClick={()=>setModal(null)}><X size={16}/></button></div>
       {modal==="subject"&&<form onSubmit={createSubject}><Field label={t("Semester","الفصل الدراسي")}><select className="filter-select" value={subjectTermId} onChange={e=>setSubjectTermId(e.target.value)} required><option value="">{t("Select level and semester","اختر المستوى والفصل")}</option>{terms.map(term=><option value={term.id} key={term.id}>{term.level_name} · {term.name}</option>)}</select></Field><Field label={t("Subject name","اسم المادة")}><input className="field-input" value={subjectName} onChange={e=>setSubjectName(e.target.value)} placeholder={t("e.g. Anatomy","مثال: Anatomy")} required maxLength={80}/></Field><Field label={t("Description (optional)","الوصف (اختياري)")}><textarea className="field-textarea" style={{minHeight:75}} value={subjectDescription} onChange={e=>setSubjectDescription(e.target.value)}/></Field>{error&&<div className="inline-error">{error}</div>}<Actions language={language} busy={busy} label={t("Create subject","إنشاء المادة")} onCancel={()=>setModal(null)}/></form>}
       {modal==="note"&&<form onSubmit={createNote}><Field label={t("Subject","المادة")}><select className="filter-select" value={selectedSubject} onChange={e=>setSelectedSubject(e.target.value)} required><option value="">{t("Select subject","اختر المادة")}</option>{subjects.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></Field><Field label={t("Title","العنوان")}><input className="field-input" value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder={t("A clear note title","عنوان واضح للملاحظة")} required maxLength={180}/></Field><Field label={t("Note","الملاحظة")}><textarea className="field-textarea" value={noteBody} onChange={e=>setNoteBody(e.target.value)} placeholder={t("Write your note here…","اكتب ملاحظتك هنا…")}/></Field>{error&&<div className="inline-error">{error}</div>}<Actions language={language} busy={busy} label={t("Save note","حفظ الملاحظة")} onCancel={()=>setModal(null)}/></form>}
-      {modal==="upload"&&<form onSubmit={doUpload}><Field label={t("Study level","المستوى الدراسي")}><select className="filter-select" value={uploadLevel} onChange={e=>{const nextLevel=e.target.value;const firstTerm=terms.find(term=>term.level_id===nextLevel);setUploadLevel(nextLevel);setUploadTerm(firstTerm?.id||"");setUploadSubject("");setUploadFolderId(null);setUploadFolderLabel("");}} required><option value="">{t("Select level","اختر المستوى")}</option>{levels.map(level=><option value={level.id} key={level.id}>{level.name}</option>)}</select></Field><Field label={t("Semester","الفصل الدراسي")}><select className="filter-select" value={uploadTerm} onChange={e=>{setUploadTerm(e.target.value);setUploadSubject("");setUploadFolderId(null);setUploadFolderLabel("");}} required><option value="">{t("Select semester","اختر الفصل الدراسي")}</option>{terms.filter(term=>term.level_id===uploadLevel).map(term=><option value={term.id} key={term.id}>{term.name}</option>)}</select></Field><Field label={t("Subject","المادة")}><select className="filter-select" value={uploadSubject} onChange={e=>{const id=e.target.value;setUploadSubject(id);setUploadFolderId(null);setUploadFolderLabel(subjects.find(subject=>subject.id===id)?.name||"");}} required><option value="">{t("Select subject","اختر المادة")}</option>{subjects.filter(subject=>subject.term_id===uploadTerm).map(subject=><option value={subject.id} key={subject.id}>{subject.name}</option>)}</select></Field>{uploadFolderLabel&&<div className="upload-destination"><span>{t("Upload destination","مكان الرفع")}</span><b>{uploadFolderLabel}</b><button type="button" className="text-link" onClick={()=>{setUploadFolderId(null);setUploadFolderLabel(subjects.find(subject=>subject.id===uploadSubject)?.name||"");}}>{t("Use subject root","الرفع في جذر المادة")}</button></div>}<Field label={t("Choose multiple files — up to 250 MB each","اختر عدة ملفات — حتى 250 ميجابايت للملف")}><label className="upload-picker"><span className="upload-picker-icon"><UploadCloud size={20}/></span><span className="upload-picker-copy"><b>{uploadFiles?.length ? t(uploadFiles.length+" files selected", "تم تحديد "+uploadFiles.length+" ملفات") : t("Choose files", "اختيار الملفات")}</b><small>{t("PDF, documents, images, audio, video and archives", "PDF ومستندات وصور وصوتيات وفيديو وملفات مضغوطة")}</small></span><input type="file" multiple onChange={e=>setUploadFiles(e.target.files)} aria-label={t("Choose files to upload","اختر الملفات للرفع")}/></label></Field><p className="muted" style={{fontSize:10,lineHeight:1.6}}>{t("All file types are stored together in your library and grouped by the selected level, semester, and subject. You can select many files in one upload.","كل أنواع الملفات تُحفظ معًا في مكتبتك وتُنظم حسب المستوى والفصل والمادة. يمكنك تحديد عدة ملفات ورفعها مرة واحدة.")}</p>{uploadStatus&&<div className="inline-success">{uploadStatus}</div>}{error&&<div className="inline-error">{error}</div>}<Actions language={language} busy={busy} label={t("Start upload","بدء الرفع")} onCancel={()=>setModal(null)} extra={<UploadCloud size={14}/>}/></form>}
+      {modal==="upload"&&<form onSubmit={doUpload}><Field label={t("Study level","المستوى الدراسي")}><select className="filter-select" value={uploadLevel} onChange={e=>{const nextLevel=e.target.value;const firstTerm=terms.find(term=>term.level_id===nextLevel);setUploadLevel(nextLevel);setUploadTerm(firstTerm?.id||"");setUploadSubject("");setUploadFolderId(null);setUploadFolderLabel("");}} required><option value="">{t("Select level","اختر المستوى")}</option>{levels.map(level=><option value={level.id} key={level.id}>{level.name}</option>)}</select></Field><Field label={t("Semester","الفصل الدراسي")}><select className="filter-select" value={uploadTerm} onChange={e=>{setUploadTerm(e.target.value);setUploadSubject("");setUploadFolderId(null);setUploadFolderLabel("");}} required><option value="">{t("Select semester","اختر الفصل الدراسي")}</option>{terms.filter(term=>term.level_id===uploadLevel).map(term=><option value={term.id} key={term.id}>{term.name}</option>)}</select></Field><Field label={t("Subject","المادة")}><select className="filter-select" value={uploadSubject} onChange={e=>{const id=e.target.value;setUploadSubject(id);setUploadFolderId(null);setUploadFolderLabel(subjects.find(subject=>subject.id===id)?.name||"");}} required><option value="">{t("Select subject","اختر المادة")}</option>{subjects.filter(subject=>subject.term_id===uploadTerm).map(subject=><option value={subject.id} key={subject.id}>{subject.name}</option>)}</select></Field>{uploadFolderLabel&&<div className="upload-destination"><span>{t("Upload destination","مكان الرفع")}</span><b>{uploadFolderLabel}</b><button type="button" className="text-link" onClick={()=>{setUploadFolderId(null);setUploadFolderLabel(subjects.find(subject=>subject.id===uploadSubject)?.name||"");}}>{t("Use subject root","الرفع في جذر المادة")}</button></div>}<Field label={t("Study content type","نوع المحتوى الدراسي")}><select className="filter-select" value={uploadAcademicType} onChange={e=>setUploadAcademicType(e.target.value)}><option value="lecture">{t("Lecture","محاضرة")}</option><option value="summary">{t("Summary","ملخص")}</option><option value="section">{t("Practical / Section","عملي / سكشن")}</option><option value="exam">{t("Exam","امتحان")}</option><option value="assignment">{t("Assignment","تكليف")}</option><option value="reference">{t("Reference","مرجع")}</option><option value="other">{t("Other","أخرى")}</option></select></Field><Field label={t("Choose multiple files — up to 250 MB each","اختر عدة ملفات — حتى 250 ميجابايت للملف")}><label className="upload-picker"><span className="upload-picker-icon"><UploadCloud size={20}/></span><span className="upload-picker-copy"><b>{uploadFiles?.length ? t(uploadFiles.length+" files selected", "تم تحديد "+uploadFiles.length+" ملفات") : t("Choose files", "اختيار الملفات")}</b><small>{t("PDF, documents, images, audio, video and archives", "PDF ومستندات وصور وصوتيات وفيديو وملفات مضغوطة")}</small></span><input type="file" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setUploadFiles(e.target.files);setUploadQueue(picked.map(file=>({name:file.name,status:"queued" as const})));}} aria-label={t("Choose files to upload","اختر الملفات للرفع")}/></label></Field>{uploadQueue.length>0&&<div className="upload-queue"><div className="upload-queue-head"><b>{t("Upload queue","قائمة الرفع")}</b><span>{uploadQueue.filter(item=>item.status==="done"||item.status==="error").length} / {uploadQueue.length}</span></div><div className="upload-progress-track"><span style={{width:(uploadQueue.filter(item=>item.status==="done"||item.status==="error").length/uploadQueue.length*100)+"%"}}/></div><div className="upload-queue-list">{uploadQueue.map((item,index)=><div className="upload-queue-item" key={index}><span className="upload-queue-name">{item.name}</span><small className={"upload-state "+item.status}>{item.status==="queued"?t("Waiting","في الانتظار"):item.status==="uploading"?t("Uploading","جارٍ الرفع"):item.status==="done"?t("Complete","اكتمل"):t("Failed","فشل")}</small></div>)}</div></div>}<p className="muted" style={{fontSize:10,lineHeight:1.6}}>{t("Exact file fingerprints are calculated after upload to identify identical copies. Uploads run two at a time to keep mobile smooth.","يتم حساب بصمة الملف بعد الرفع لاكتشاف النسخ المتطابقة بدقة. يتم رفع ملفين في نفس الوقت للحفاظ على سلاسة الموبايل.")}</p>{uploadStatus&&<div className="inline-success">{uploadStatus}</div>}{error&&<div className="inline-error">{error}</div>}<Actions language={language} busy={busy} label={t("Start upload","بدء الرفع")} onCancel={()=>setModal(null)} extra={<UploadCloud size={14}/>}/></form>}
       {modal==="invite"&&<form onSubmit={createInvite}><Field label={t("Username","اسم المستخدم")}><input className="field-input" value={inviteUsername} onChange={e=>setInviteUsername(e.target.value)} placeholder={t("member_name","اسم_العضو")} minLength={3} maxLength={24} pattern="[A-Za-z0-9_.-]{3,24}" autoComplete="off" required/></Field><Field label={t("Workspace role","دور العضو")}><select className="filter-select" value={inviteRole} onChange={e=>{setInviteRole(e.target.value);if(e.target.value==="viewer")setInviteUpload(false);}}><option value="viewer">{t("Viewer — read only","مشاهد — عرض فقط")}</option><option value="editor">{t("Editor — assigned editing rights","محرر — صلاحيات تعديل محددة")}</option></select></Field><label style={{display:"flex",alignItems:"center",gap:9,fontSize:11,color:"var(--soft)"}}><input type="checkbox" checked={inviteUpload} disabled={inviteRole!=="editor"} onChange={e=>setInviteUpload(e.target.checked)}/> Allow file uploads</label>{error&&<div className="inline-error">{error}</div>}{inviteUrl&&<div className="inline-success"><b>{t("Invitation link created","تم إنشاء رابط الدعوة")}</b><div style={{margin:"7px 0",overflowWrap:"anywhere"}}>{inviteUrl}</div><button type="button" className="secondary-btn" onClick={()=>navigator.clipboard.writeText(inviteUrl)}>{t("Copy invite link","نسخ رابط الدعوة")}</button></div>}<Actions language={language} busy={busy} label={t("Create invitation","إنشاء الدعوة")} onCancel={()=>setModal(null)}/></form>}
     </div></div>}
   </div>;
