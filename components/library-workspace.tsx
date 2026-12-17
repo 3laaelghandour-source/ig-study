@@ -17,7 +17,7 @@ type FileItem = {
   id: string; subject_id: string; subject_name: string; pathname: string; file_name: string;
   content_type: string; size_bytes: string | number; created_at: string;
   term_id?: string | null; term_name?: string | null; level_id?: string | null; level_name?: string | null;
-  folder_id?: string | null; folder_name?: string | null; folder_path?: string | null; last_opened_at?: string; last_opened_at?: string;
+  folder_id?: string | null; folder_name?: string | null; folder_path?: string | null; last_opened_at?: string;
   academic_type?: string; sha256?: string | null; duplicate_count?: number; is_favorite?: boolean;
   description?: string; tags?: string[];
 };
