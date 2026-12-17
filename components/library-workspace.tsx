@@ -674,7 +674,7 @@ export default function LibraryWorkspace(props: Props) {
       <div className="subject-folders-head">
         <div>
           <b><Folder size={15}/> {t("Subject folders", "مجلدات المادة")}</b>
-          <div className="section-subtitle">{t("Create folders and subfolders to keep this subject organized.", "أنشئ مجلدات وتقسيمات فرعية لتنظيم محتوى المادة.")}</div>
+          <div className="section-subtitle">{controlMode ? t("Create and manage folders and subfolders for this subject.", "أنشئ وأدر مجلدات وتقسيمات المادة.") : t("Browse the subject folders without changing their contents.", "تصفح مجلدات المادة من غير تعديل محتواها.")}</div>
         </div>
         <span className="pill">{folders.length} {t("folders", "مجلدات")}</span>
       </div>
@@ -706,28 +706,14 @@ export default function LibraryWorkspace(props: Props) {
             <button className="icon-btn" type="button" onClick={() => setRenamingFolderId("")} title={t("Cancel", "إلغاء")}><X size={13}/></button>
           </form>}
         </div>)}</div> : <div className="folder-empty"><Folder size={18}/>{t("No folders here yet. Add one to create your own sections.", "مفيش تقسيمات هنا لسه. أضف تقسيمًا جديدًا لتنظيم المادة.")}</div>}
-      <div className="folder-footer-note">{activeFolderId ? t("New subfolders will be created inside the current folder.", "أي تقسيم جديد هيتعمل داخل المجلد المفتوح حاليًا.") : t("Folders belong to this subject only. You can create as many nested levels as you need.", "كل التقسيمات دي خاصة بالمادة دي، وتقدر تعمل مستويات فرعية براحتك.")}</div>
+      <div className="folder-footer-note">{controlMode ? (activeFolderId ? t("New subfolders will be created inside the current folder.", "أي تقسيم جديد هيتعمل داخل المجلد المفتوح حاليًا.") : t("Folders belong to this subject only. You can create as many nested levels as you need.", "كل التقسيمات دي خاصة بالمادة دي، وتقدر تعمل مستويات فرعية براحتك.")) : t("Select a folder to browse its files. No changes can be made from the library.", "اختار مجلد لعرض ملفاته. المكتبة لا تسمح بالتعديل.")}</div>
     </section>}
 
     <div className="library-results-heading">
       <div><b>{controlMode ? t("Manage subject files", "إدارة ملفات المادة") : favoritesOnly ? t("Saved files", "الملفات المحفوظة") : recentOnly ? t("Recently opened files", "الملفات المفتوحة مؤخرًا") : t("Library contents", "محتويات المكتبة")}</b><span>{favoritesOnly ? t("Personal favorites", "مفضلاتك الشخصية") : recentOnly ? t("Your last opened study files", "آخر ملفات فتحتها") : selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
       <span className="pill">{visibleFileSet.length} {t("items", "عنصر")}</span>
     </div>
-    {!controlMode && canUpload && !favoritesOnly && !recentOnly && <div className="library-upload-bar">
-      <div className="library-upload-copy">
-        <span className="library-upload-icon"><UploadCloud size={18}/></span>
-        <div><b>{t("Add study files", "إضافة ملفات دراسية")}</b><small>{t("Choose multiple files and keep them in the right place.", "حدد أكثر من ملف واحفظهم في المكان الصحيح.")}</small></div>
-      </div>
-      <div className="library-upload-target">
-        <span>{t("Upload destination", "مكان الرفع")}</span>
-        <strong>{selectedSubject && canUploadHere
-          ? [subjects.find(subject => subject.id === selectedSubject)?.name, ...folderPath.map(folder => folder.name)].filter(Boolean).join(" / ")
-          : selectedSubject ? t("You cannot upload to this subject", "لا تملك صلاحية الرفع لهذه المادة") : t("Choose a subject in the upload window", "اختر المادة من نافذة الرفع")}</strong>
-      </div>
-      <button className="primary-btn" type="button" onClick={() => selectedSubject && canUploadHere ? uploadToCurrentFolder() : onUpload(null, "")}>
-        <UploadCloud size={15}/>{selectedSubject && canUploadHere ? t("Upload here", "رفع هنا") : t("Choose destination", "اختيار مكان الرفع")}
-      </button>
-    </div>}
+
     <section className="panel library-results">
       {controlMode && canEdit && selectedSubject && !favoritesOnly && !recentOnly && <div className="bulk-actions">
         <label className="bulk-select-all"><input type="checkbox" checked={visibleFileSet.length > 0 && selectedFileIds.length === Math.min(100, visibleFileSet.length)} onChange={event => setSelectedFileIds(event.target.checked ? visibleFileSet.slice(0, 100).map(file => file.id) : [])}/><span>{t("Select files", "تحديد الملفات")}</span></label>
@@ -760,7 +746,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>})}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
         <b>{t("No files in this section yet", "مفيش ملفات في التقسيم ده لسه")}</b>
-        <p>{search.trim() ? t("Try another keyword or clear the search and filters.", "جرّب كلمة بحث مختلفة أو امسح البحث والتصفية.") : favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : recentOnly ? t("Open a file from your library and it will appear here.", "افتح ملفًا من مكتبتك وسيظهر هنا.") : t("Choose another filter or upload new material into this section.", "جرّب تصفية أخرى أو ارفع ملفات جديدة إلى هذا القسم.")}</p>
+        <p>{search.trim() ? t("Try another keyword or clear the search and filters.", "جرّب كلمة بحث مختلفة أو امسح البحث والتصفية.") : favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : recentOnly ? t("Open a file from your library and it will appear here.", "افتح ملفًا من مكتبتك وسيظهر هنا.") : controlMode ? t("Upload files or choose another folder or subject.", "ارفع ملفات أو اختر مجلدًا أو مادة أخرى.") : t("Browse another subject or folder to find more study material.", "تصفح مادة أو مجلدًا آخر للعثور على ملفات دراسية.")}</p>
         {search.trim() && <button type="button" className="text-link" onClick={() => { onSearchChange(""); onFileKindChange("all"); onAcademicKindChange("all"); }}>{t("Clear search", "مسح البحث")}</button>}
       </div>}
       {visibleFileSet.length > pageSize && <div className="library-pagination">
@@ -775,7 +761,7 @@ export default function LibraryWorkspace(props: Props) {
     {detailsFile && <div className="preview-backdrop details-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailsFile(null); }}>
       <section className="details-dialog" role="dialog" aria-modal="true" aria-label={t("File details", "تفاصيل الملف")}>
         <header className="preview-head"><div><b>{detailsFile.file_name}</b><small>{detailsFile.subject_name} · {formatBytes(detailsFile.size_bytes)} · {detailsFile.content_type}</small></div><button className="icon-btn" type="button" onClick={() => setDetailsFile(null)} aria-label={t("Close details", "إغلاق التفاصيل")}><X size={15}/></button></header>
-        <form className="details-form" onSubmit={saveDetails}>
+        <form className="details-form" onSubmit={event => { event.preventDefault(); if (controlMode) void saveDetails(event); }}>
           <label className="library-filter-field"><span>{t("Description", "الوصف")}</span><textarea className="field-textarea" value={detailsDescription} onChange={event => setDetailsDescription(event.target.value)} rows={3} maxLength={3000} readOnly={!controlMode || !detailsFile.can_edit} placeholder={t("What is this file about?", "الملف ده بيتكلم عن إيه؟")}/></label>
           <label className="library-filter-field"><span>{t("Tags — separate with commas", "وسوم — افصل بينها بفواصل")}</span><input className="field-input" value={detailsTags} onChange={event => setDetailsTags(event.target.value)} maxLength={500} readOnly={!controlMode || !detailsFile.can_edit} placeholder={t("anatomy, lecture 1, revision", "تشريح، محاضرة 1، مراجعة")}/></label>
           {versionsError && <div className="inline-error">{versionsError}</div>}

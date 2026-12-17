@@ -2135,3 +2135,6 @@ html, body {
   .file-academic-select, .file-move-select, .bulk-select { max-width:100%; min-width:0; }
   .control-subject-picker { padding:13px; }
 }
+
+.filter-select option:checked { background: var(--blue-bg); color: var(--text); }
+.filter-select optgroup { font-weight: 700; }
