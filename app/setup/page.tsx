@@ -10,15 +10,34 @@ export default function SetupPage() {
   const router = useRouter();
   const { language, t } = useLanguage();
   const [available, setAvailable] = useState<boolean | null>(null);
+  const [availabilityError, setAvailabilityError] = useState("");
   const [username,setUsername]=useState("iGhandour");
   const [password,setPassword]=useState("");
   const [secret,setSecret]=useState("");
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
 
-  useEffect(()=>{
-    fetch("/api/setup").then(r=>r.json()).then(d=>setAvailable(Boolean(d.setupRequired))).catch(()=>setAvailable(false));
-  },[]);
+  useEffect(() => {
+    let active = true;
+    async function checkSetup() {
+      try {
+        const response = await fetch("/api/setup");
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Database is not ready.");
+        }
+        if (active) setAvailable(Boolean(data.setupRequired));
+      } catch (cause) {
+        if (!active) return;
+        setAvailable(false);
+        setAvailabilityError(
+          cause instanceof Error ? cause.message : "Unable to reach the setup service."
+        );
+      }
+    }
+    void checkSetup();
+    return () => { active = false; };
+  }, []);
 
   async function submit(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();setError("");setBusy(true);
@@ -49,8 +68,10 @@ export default function SetupPage() {
         <div className="stat-icon" style={{marginBottom:22}}><ShieldCheck size={19}/></div>
         <h2 className="auth-title">{t("Create owner account","إنشاء حساب المالك")}</h2>
         <p className="auth-desc">{t("Choose the username and password you will use every time you sign in.","اختر اسم المستخدم وكلمة المرور اللذين ستستخدمهما عند كل تسجيل دخول.")}</p>
-        {available===false
-          ? <div className="inline-error">{t("Owner registration is closed because setup is complete, or the database is not connected. Sign in instead.","تسجيل المالك مغلق لأن الإعداد اكتمل، أو لأن قاعدة البيانات غير متصلة. يمكنك تسجيل الدخول بدلًا من ذلك.")}</div>
+        {availabilityError
+          ? <div className="inline-error">{t("Could not check the database connection: ","تعذر التحقق من اتصال قاعدة البيانات: ")}{availabilityError}</div>
+          : available===false
+            ? <div className="inline-error">{t("Owner registration is already complete. Sign in instead.","تم إنشاء حساب المالك بالفعل. يمكنك تسجيل الدخول.")}</div>
           : available===null
             ? <p className="muted">{t("Checking workspace…","جارٍ التحقق من مساحة العمل…")}</p>
             : <form onSubmit={submit}>
