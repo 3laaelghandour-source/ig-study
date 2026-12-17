@@ -87,7 +87,9 @@ export default function LibraryWorkspace(props: Props) {
     [terms, manageLevelId]
   );
   const subjectsForTerm = useMemo(
-    () => subjects.filter(subject => subject.term_id === subjectTermId),
+    () => subjectTermId === "__unassigned__"
+      ? subjects.filter(subject => !subject.term_id)
+      : subjects.filter(subject => subject.term_id === subjectTermId),
     [subjects, subjectTermId]
   );
 
