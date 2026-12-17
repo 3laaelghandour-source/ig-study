@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { LanguageProvider } from "@/components/language-provider";
 
@@ -10,5 +11,18 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-theme="dark" suppressHydrationWarning><body><LanguageProvider>{children}</LanguageProvider></body></html>;
+  return <html lang="ar" dir="rtl" data-theme="dark" suppressHydrationWarning>
+    <head>
+      <Script id="ig-study-preferences" strategy="beforeInteractive">{`
+        try {
+          const language = localStorage.getItem("ig-study-language") === "en" ? "en" : "ar";
+          document.documentElement.lang = language;
+          document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+          const theme = localStorage.getItem("ig-study-theme-v2");
+          if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        } catch {}
+      `}</Script>
+    </head>
+    <body><LanguageProvider>{children}</LanguageProvider></body>
+  </html>;
 }
