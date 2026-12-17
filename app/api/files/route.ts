@@ -11,9 +11,10 @@ export async function GET(request: Request) {
     let rows;
     if (subjectId) {
       rows = await hasSubjectAccess(user, subjectId, "view")
-        ? await db()`SELECT f.*, s.name AS subject_name, s.term_id,
+        ? await db()`SELECT f.*, s.name AS subject_name, fo.name AS folder_name, s.term_id,
             t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
           FROM files f JOIN subjects s ON s.id=f.subject_id
+          LEFT JOIN folders fo ON fo.id=f.folder_id
           LEFT JOIN academic_terms t ON t.id=s.term_id
           LEFT JOIN study_levels l ON l.id=t.level_id
           LEFT JOIN users u ON u.id=f.uploaded_by
@@ -24,6 +25,7 @@ export async function GET(request: Request) {
       rows = await db()`SELECT f.*, s.name AS subject_name, s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
+        LEFT JOIN folders fo ON fo.id=f.folder_id
         LEFT JOIN academic_terms t ON t.id=s.term_id
         LEFT JOIN study_levels l ON l.id=t.level_id
         LEFT JOIN users u ON u.id=f.uploaded_by
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
         JOIN subject_memberships m ON m.subject_id=f.subject_id
+        LEFT JOIN folders fo ON fo.id=f.folder_id
         LEFT JOIN academic_terms t ON t.id=s.term_id
         LEFT JOIN study_levels l ON l.id=t.level_id
         LEFT JOIN users u ON u.id=f.uploaded_by
