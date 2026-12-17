@@ -567,40 +567,37 @@ export default function LibraryWorkspace(props: Props) {
         </div>
         <span className="pill">{filesInFolder.length} {t("files", "ملف")}</span>
       </div>
-      {!favoritesOnly && !recentOnly && <div className="library-filter-grid">
+      {!favoritesOnly && !recentOnly && <label className="library-filter-field library-structure-field">
+        <span>{t("Browse by study structure", "اختيار مكان الملفات")}</span>
+        <select className="filter-select library-structure-select" value={selectedSubject ? "subject:"+selectedSubject : selectedTerm ? "term:"+selectedTerm : selectedLevel ? "level:"+selectedLevel : ""} onChange={event=>{
+          const value=event.target.value;
+          if(!value){onLevelChange("");return;}
+          const [kind,id]=value.split(":");
+          if(kind==="level"){onLevelChange(id);return;}
+          if(kind==="term"){const term=terms.find(item=>item.id===id);onLevelChange(term?.level_id||"");onTermChange(id);return;}
+          const subject=subjects.find(item=>item.id===id);
+          onLevelChange(subject?.level_id||"");onTermChange(subject?.term_id||"");onSubjectChange(id);
+        }}>
+          <option value="">{t("All study materials", "كل محتوى المكتبة")}</option>
+          <optgroup label={t("Study levels", "المستويات الدراسية")}>{visibleLevels.map(level=><option key={level.id} value={"level:"+level.id}>{level.name}</option>)}</optgroup>
+          <optgroup label={t("Semesters", "الفصول الدراسية")}>{visibleTerms.map(term=><option key={term.id} value={"term:"+term.id}>{term.level_name ? term.level_name+" · " : ""}{term.name}</option>)}</optgroup>
+          <optgroup label={t("Subjects", "المواد")}>{visibleSubjects.map(subject=><option key={subject.id} value={"subject:"+subject.id}>{subject.level_name ? subject.level_name+" · " : ""}{subject.term_name ? subject.term_name+" · " : ""}{subject.name}</option>)}</optgroup>
+        </select>
+      </label>}
+      <div className="library-filter-controls">
         <label className="library-filter-field">
-          <span>{t("Study level", "المستوى الدراسي")}</span>
-          <select className="filter-select" value={selectedLevel} onChange={event => onLevelChange(event.target.value)}>
-            <option value="">{t("All levels", "كل المستويات")}</option>
-            {visibleLevels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}
+          <span>{t("File format", "نوع الملف")}</span>
+          <select className="filter-select" value={fileKind} onChange={event=>onFileKindChange(event.target.value)}>
+            {categoryTabs.map(tab=><option key={tab.value} value={tab.value}>{tab.label} · {tab.count}</option>)}
           </select>
         </label>
         <label className="library-filter-field">
-          <span>{t("Semester", "الفصل الدراسي")}</span>
-          <select className="filter-select" value={selectedTerm} onChange={event => onTermChange(event.target.value)} disabled={!visibleTerms.length}>
-            <option value="">{t("All semesters", "كل الفصول")}</option>
-            {visibleTerms.map(term => <option key={term.id} value={term.id}>{term.name}</option>)}
+          <span>{t("Study content", "المحتوى الدراسي")}</span>
+          <select className="filter-select" value={academicKind} onChange={event=>onAcademicKindChange(event.target.value)}>
+            {academicTabs.map(tab=><option key={tab.value} value={tab.value}>{tab.label} · {tab.count}</option>)}
           </select>
         </label>
-        <label className="library-filter-field">
-          <span>{t("Subject", "المادة")}</span>
-          <select className="filter-select" value={selectedSubject} onChange={event => onSubjectChange(event.target.value)} disabled={!visibleSubjects.length}>
-            <option value="">{t("All subjects", "كل المواد")}</option>
-            {visibleSubjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
-          </select>
-        </label>
-
-      </div>}
-      <div className="library-filter-group"><span className="library-filter-label">{t("File format", "نوع الملف")}</span><div className="file-category-tabs" aria-label={t("Filter file type", "تصفية نوع الملف")}>
-        {categoryTabs.map(tab => <button key={tab.value} type="button" className={fileKind === tab.value ? "active" : ""} onClick={() => onFileKindChange(tab.value)}>
-          <span>{tab.label}</span><small>{tab.count}</small>
-        </button>)}
-      </div></div>
-      <div className="library-filter-group"><span className="library-filter-label">{t("Study content", "نوع المحتوى الدراسي")}</span><div className="file-category-tabs academic-category-tabs" aria-label={t("Filter study content", "تصفية المحتوى الدراسي")}>
-        {academicTabs.map(tab => <button key={tab.value} type="button" className={academicKind === tab.value ? "active" : ""} onClick={() => onAcademicKindChange(tab.value)}>
-          <span>{tab.label}</span><small>{tab.count}</small>
-        </button>)}
-      </div></div>
+      </div>
       {!favoritesOnly && !recentOnly && <div className="library-filter-footer">
         <div className="library-path">
           <BookOpen size={13}/>
@@ -619,7 +616,7 @@ export default function LibraryWorkspace(props: Props) {
         <div className="library-section-icon"><Pencil size={16}/></div>
         <div className="library-manager-summary">
           <b>{t("Organize library", "تنظيم المكتبة")}</b>
-          <span>{t("Manage your levels, semesters, and subjects in one simple place.", "تحكم في المستويات والفصول والمواد من مكان واحد.")}</span>
+          <span>{t("One place to update your levels, semesters, and subjects.", "مكان واحد لتعديل المستويات والفصول والمواد.")}</span>
         </div>
         <span className="pill">{levels.length} · {terms.length} · {subjects.length}</span>
       </summary>
@@ -668,7 +665,7 @@ export default function LibraryWorkspace(props: Props) {
     {selectedSubject && !favoritesOnly && !recentOnly && <section className="subject-folders panel">
       <div className="subject-folders-head">
         <div>
-          <b><Folder size={15}/> {t("Folders inside this subject", "تقسيمات داخل المادة")}</b>
+          <b><Folder size={15}/> {t("Subject folders", "مجلدات المادة")}</b>
           <div className="section-subtitle">{t("Create folders and subfolders to keep this subject organized.", "أنشئ مجلدات وتقسيمات فرعية لتنظيم محتوى المادة.")}</div>
         </div>
         <span className="pill">{folders.length} {t("folders", "مجلدات")}</span>
