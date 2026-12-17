@@ -581,6 +581,9 @@ export default function LibraryWorkspace(props: Props) {
     (!selectedLevel || subject.level_id === selectedLevel) &&
     (!selectedTerm || subject.term_id === selectedTerm)
   );
+  const directorySubjects = visibleSubjects.filter(subject =>
+    !search.trim() || subject.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
+  );
 
   return <div className="library-workspace">
     <div className="page-heading">
@@ -665,17 +668,17 @@ export default function LibraryWorkspace(props: Props) {
       </div>}
     </section>}
 
-    {!controlMode && !favoritesOnly && !recentOnly && !selectedSubject && visibleSubjects.length > 0 && <section className="subject-directory">
+    {!controlMode && !favoritesOnly && !recentOnly && !selectedSubject && directorySubjects.length > 0 && <section className="subject-directory">
       <div className="subject-directory-heading">
         <div>
           <div className="eyebrow">{t("YOUR STUDY AREAS", "مساحاتك الدراسية")}</div>
           <b>{selectedTerm ? terms.find(item => item.id === selectedTerm)?.name : selectedLevel ? levels.find(item => item.id === selectedLevel)?.name : t("Browse by subject", "تصفح حسب المادة")}</b>
           <span>{t("Choose a subject to open its folders and study files.", "اختار المادة لفتح مجلداتها وملفاتها الدراسية.")}</span>
         </div>
-        <span className="subject-directory-count">{visibleSubjects.length} {t("subjects", "مواد")}</span>
+        <span className="subject-directory-count">{directorySubjects.length} {t("subjects", "مواد")}</span>
       </div>
       <div className="subject-directory-grid">
-        {visibleSubjects.filter(subject => !search.trim() || subject.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).map(subject => <button type="button" className="subject-directory-card" key={subject.id} onClick={() => {
+        {directorySubjects.map(subject => <button type="button" className="subject-directory-card" key={subject.id} onClick={() => {
           onLevelChange(subject.level_id || "");
           onTermChange(subject.term_id || "");
           onSubjectChange(subject.id);
