@@ -1667,3 +1667,206 @@ html[dir="rtl"]:root:not([data-theme="light"]) .nav-link.active {
     min-height:38px;
   }
 }
+
+/* iG Study — true black dark palette */
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #050607;
+  --panel: rgba(15, 16, 18, .78);
+  --panel-2: rgba(22, 23, 26, .78);
+  --panel-3: rgba(31, 32, 36, .84);
+  --line: rgba(255, 255, 255, .105);
+  --text: #f2f3f5;
+  --muted: #96999f;
+  --soft: #c5c8ce;
+  --blue: #91add5;
+  --blue-2: #c1d4ef;
+  --blue-bg: rgba(130, 163, 207, .12);
+  --shadow: 0 18px 48px rgba(0, 0, 0, .38);
+}
+:root:not([data-theme="light"]) body {
+  background:
+    radial-gradient(900px 540px at 85% -12%, rgba(255,255,255,.035), transparent 66%),
+    radial-gradient(720px 480px at -12% 48%, rgba(255,255,255,.018), transparent 68%),
+    #050607;
+}
+:root:not([data-theme="light"]) .app-frame,
+:root:not([data-theme="light"]) .main-area { background: transparent; }
+:root:not([data-theme="light"]) .sidebar {
+  background: linear-gradient(160deg, rgba(20,21,24,.91), rgba(9,10,12,.94));
+  border-color: rgba(255,255,255,.10);
+  box-shadow: inset -1px 0 0 rgba(255,255,255,.025), 14px 0 42px rgba(0,0,0,.30);
+}
+:root:not([data-theme="light"]) .topbar {
+  background: rgba(7,8,9,.72);
+  border-color: rgba(255,255,255,.10);
+  box-shadow: 0 8px 28px rgba(0,0,0,.24);
+}
+:root:not([data-theme="light"]) .panel,
+:root:not([data-theme="light"]) .stat-card,
+:root:not([data-theme="light"]) .subject-card,
+:root:not([data-theme="light"]) .note-card,
+:root:not([data-theme="light"]) .library-filter-panel,
+:root:not([data-theme="light"]) .subject-folders,
+:root:not([data-theme="light"]) .library-manager,
+:root:not([data-theme="light"]) .manager-editor,
+:root:not([data-theme="light"]) .folder-card,
+:root:not([data-theme="light"]) .modal,
+:root:not([data-theme="light"]) .details-dialog,
+:root:not([data-theme="light"]) .preview-dialog,
+:root:not([data-theme="light"]) .auth-card,
+:root:not([data-theme="light"]) .upload-queue,
+:root:not([data-theme="light"]) .library-results {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.008) 54%),
+    rgba(16,17,19,.76);
+  border-color: rgba(255,255,255,.105);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.075),
+    inset 0 0 0 1px rgba(255,255,255,.012),
+    0 14px 36px rgba(0,0,0,.28);
+}
+:root:not([data-theme="light"]) .stat-card {
+  background:
+    radial-gradient(250px 120px at 100% 0%, rgba(255,255,255,.045), transparent 76%),
+    linear-gradient(145deg, rgba(255,255,255,.05), rgba(255,255,255,.006) 56%),
+    rgba(15,16,18,.78);
+}
+:root:not([data-theme="light"]) .hero-card {
+  background:
+    radial-gradient(340px 190px at 88% 8%, rgba(255,255,255,.07), transparent 73%),
+    linear-gradient(112deg, rgba(29,30,34,.96), rgba(13,14,16,.96) 68%, rgba(22,23,26,.96));
+  border-color: rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 42px rgba(0,0,0,.30);
+}
+:root:not([data-theme="light"]) .hero-kicker,
+:root:not([data-theme="light"]) .hero-orb { color: #c2d0e3; }
+:root:not([data-theme="light"]) .hero-title { color: #f4f4f5; }
+:root:not([data-theme="light"]) .hero-description { color: #b0b2b8; }
+:root:not([data-theme="light"]) .hero-orb {
+  background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.025));
+  border-color: rgba(255,255,255,.15);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+:root:not([data-theme="light"]) .library-filter-panel {
+  background:
+    radial-gradient(420px 160px at 100% 0%, rgba(255,255,255,.035), transparent 74%),
+    linear-gradient(145deg, rgba(255,255,255,.035), rgba(255,255,255,.004)),
+    rgba(14,15,17,.80);
+}
+:root:not([data-theme="light"]) .library-manager > summary {
+  background: linear-gradient(110deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
+}
+:root:not([data-theme="light"]) .manager-editor,
+:root:not([data-theme="light"]) .folder-card,
+:root:not([data-theme="light"]) .version-history-row,
+:root:not([data-theme="light"]) .upload-destination,
+:root:not([data-theme="light"]) .upload-queue {
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.09);
+}
+:root:not([data-theme="light"]) .search-box,
+:root:not([data-theme="light"]) .filter-select,
+:root:not([data-theme="light"]) .field-input,
+:root:not([data-theme="light"]) .field-textarea,
+:root:not([data-theme="light"]) .secondary-btn,
+:root:not([data-theme="light"]) .icon-btn {
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.11);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+:root:not([data-theme="light"]) .file-row { border-color: rgba(255,255,255,.075); }
+:root:not([data-theme="light"]) .file-row:hover { background: rgba(255,255,255,.035); }
+:root:not([data-theme="light"]) .file-type,
+:root:not([data-theme="light"]) .subject-icon,
+:root:not([data-theme="light"]) .stat-icon,
+:root:not([data-theme="light"]) .library-section-icon {
+  background: rgba(255,255,255,.055);
+  border-color: rgba(255,255,255,.08);
+  color: #c0cde0;
+}
+:root:not([data-theme="light"]) .nav-link.active {
+  color: #e2e6ed;
+  background: linear-gradient(100deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
+  box-shadow: inset 2px 0 0 rgba(220,225,234,.62), inset 0 1px 0 rgba(255,255,255,.04);
+}
+html[dir="rtl"]:root:not([data-theme="light"]) .nav-link.active {
+  box-shadow: inset -2px 0 0 rgba(220,225,234,.62), inset 0 1px 0 rgba(255,255,255,.04);
+}
+:root:not([data-theme="light"]) .primary-btn {
+  background: linear-gradient(145deg, #6f89ac, #405978);
+  border-color: rgba(201,216,238,.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 7px 19px rgba(0,0,0,.22);
+}
+:root:not([data-theme="light"]) .file-category-tabs button {
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.095);
+}
+:root:not([data-theme="light"]) .file-category-tabs button.active {
+  color: #e0e6ef;
+  background: rgba(160,181,211,.13);
+  border-color: rgba(190,207,232,.25);
+}
+:root:not([data-theme="light"]) .favorite-file-btn.active {
+  color: #e4c985;
+  border-color: rgba(228,201,133,.22);
+  background: rgba(228,201,133,.06);
+}
+:root:not([data-theme="light"]) .auth-page {
+  background:
+    radial-gradient(820px 520px at 12% 25%, rgba(255,255,255,.035), transparent 66%),
+    #050607;
+}
+:root:not([data-theme="light"]) .auth-side {
+  background: linear-gradient(145deg, rgba(25,26,29,.76), rgba(7,8,9,.90));
+}
+:root:not([data-theme="light"]) .auth-card {
+  background: rgba(15,16,18,.80);
+  border-color: rgba(255,255,255,.10);
+}
+:root:not([data-theme="light"]) .modal-backdrop,
+:root:not([data-theme="light"]) .preview-backdrop,
+:root:not([data-theme="light"]) .details-backdrop {
+  background: rgba(0,0,0,.76);
+}
+:root:not([data-theme="light"]) .modal,
+:root:not([data-theme="light"]) .details-dialog,
+:root:not([data-theme="light"]) .preview-dialog {
+  background: linear-gradient(145deg, rgba(26,27,30,.96), rgba(11,12,14,.97));
+}
+:root:not([data-theme="light"]) .details-dialog .preview-head,
+:root:not([data-theme="light"]) .preview-head {
+  background: rgba(17,18,20,.88);
+}
+:root:not([data-theme="light"]) .upload-picker {
+  background: rgba(255,255,255,.035);
+  border-color: rgba(220,225,234,.24);
+}
+:root:not([data-theme="light"]) .upload-picker-icon {
+  color: #d5d9e0;
+  background: rgba(255,255,255,.06);
+}
+@media (max-width: 760px) {
+  :root:not([data-theme="light"]) .topbar {
+    background: rgba(7,8,9,.88);
+  }
+  :root:not([data-theme="light"]) .sidebar {
+    background: linear-gradient(160deg, rgba(19,20,23,.97), rgba(8,9,10,.98));
+  }
+  :root:not([data-theme="light"]) .panel,
+  :root:not([data-theme="light"]) .stat-card,
+  :root:not([data-theme="light"]) .subject-card,
+  :root:not([data-theme="light"]) .note-card,
+  :root:not([data-theme="light"]) .library-filter-panel,
+  :root:not([data-theme="light"]) .subject-folders,
+  :root:not([data-theme="light"]) .library-manager,
+  :root:not([data-theme="light"]) .manager-editor,
+  :root:not([data-theme="light"]) .folder-card,
+  :root:not([data-theme="light"]) .modal,
+  :root:not([data-theme="light"]) .details-dialog,
+  :root:not([data-theme="light"]) .preview-dialog {
+    -webkit-backdrop-filter: blur(7px) saturate(112%) !important;
+    backdrop-filter: blur(7px) saturate(112%) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 8px 20px rgba(0,0,0,.22) !important;
+  }
+}
