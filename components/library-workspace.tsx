@@ -59,6 +59,7 @@ function fileIcon(type: string) {
   if (type.startsWith("image/")) return <FileImage size={17}/>;
   if (type.startsWith("audio/")) return <AudioLines size={17}/>;
   if (type.startsWith("video/")) return <Video size={17}/>;
+  if (type.includes("zip") || type.includes("compressed")) return <Archive size={17}/>;
   if (type.includes("pdf") || type.includes("word") || type.includes("powerpoint")) return <FileText size={17}/>;
   return <File size={17}/>;
 }
