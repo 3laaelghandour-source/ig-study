@@ -4,11 +4,13 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 
+const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]{3,24}$/;
+
 export async function GET() {
   try {
     const user = await requireUser();
     if (user.role !== "owner") return NextResponse.json({ error: "Owner access required." }, { status: 403 });
-    const rows = await db()`SELECT id, email, name, role, can_upload, expires_at, accepted_at, created_at FROM invitations ORDER BY created_at DESC LIMIT 50`;
+    const rows = await db()`SELECT id, username, name, role, can_upload, expires_at, accepted_at, created_at FROM invitations ORDER BY created_at DESC LIMIT 50`;
     return NextResponse.json({ invitations: rows });
   } catch {
     return NextResponse.json({ error: "Could not load invitations." }, { status: 401 });
@@ -20,11 +22,13 @@ export async function POST(request: Request) {
     const user = await requireUser();
     if (user.role !== "owner") return NextResponse.json({ error: "Owner access required." }, { status: 403 });
     const body = await request.json();
-    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+    const name = typeof body?.name === "string" && body.name.trim() ? body.name.trim() : username;
     const role = body?.role === "editor" ? "editor" : "viewer";
     const canUpload = role === "editor" && body?.canUpload === true;
-    if (!email.includes("@") || !name) return NextResponse.json({ error: "Enter a valid email and name." }, { status: 400 });
+    if (!USERNAME_PATTERN.test(username) || name.length > 60) {
+      return NextResponse.json({ error: "Username must be 3–24 characters using letters, numbers, dot, underscore, or hyphen." }, { status: 400 });
+    }
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const created = await db().begin(async tx => {
@@ -34,22 +38,27 @@ export async function POST(request: Request) {
           (SELECT COUNT(*)::int FROM invitations WHERE accepted_at IS NULL AND expires_at > NOW()) AS pending_count
       `;
       if (Number(counts[0].users_count) + Number(counts[0].pending_count) >= 5) throw new Error("TEAM_LIMIT");
-      const existing = await tx`SELECT id FROM users WHERE email=${email} UNION SELECT id FROM invitations WHERE email=${email} AND accepted_at IS NULL LIMIT 1`;
-      if (existing.length) throw new Error("EMAIL_EXISTS");
+      const existing = await tx`
+        SELECT id FROM users WHERE LOWER(username)=${username}
+        UNION
+        SELECT id FROM invitations WHERE LOWER(username)=${username} AND accepted_at IS NULL
+        LIMIT 1
+      `;
+      if (existing.length) throw new Error("USERNAME_EXISTS");
       const rows = await tx`
-        INSERT INTO invitations (email, name, role, can_upload, token_hash, expires_at, created_by)
-        VALUES (${email}, ${name}, ${role}, ${canUpload}, ${tokenHash}, NOW() + INTERVAL '72 hours', ${user.id})
-        RETURNING id, email, name, role, can_upload, expires_at
+        INSERT INTO invitations (username, name, role, can_upload, token_hash, expires_at, created_by)
+        VALUES (${username}, ${name}, ${role}, ${canUpload}, ${tokenHash}, NOW() + INTERVAL '72 hours', ${user.id})
+        RETURNING id, username, name, role, can_upload, expires_at
       `;
       return rows[0];
     });
-    await audit(user.id, "invitation_created", "invitation", created.id, { email, role, canUpload });
+    await audit(user.id, "invitation_created", "invitation", created.id, { username, role, canUpload });
     const base = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
     return NextResponse.json({ invitation: created, inviteUrl: `${base}/accept-invite?token=${token}` }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message === "TEAM_LIMIT") return NextResponse.json({ error: "The workspace is limited to five active or invited users." }, { status: 409 });
-    if (message === "EMAIL_EXISTS") return NextResponse.json({ error: "This email already has an account or pending invitation." }, { status: 409 });
+    if (message === "USERNAME_EXISTS") return NextResponse.json({ error: "This username already has an account or pending invitation." }, { status: 409 });
     return NextResponse.json({ error: "Could not create invitation." }, { status: 500 });
   }
 }
