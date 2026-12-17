@@ -364,3 +364,16 @@ html[dir="rtl"] .library-path { direction:rtl; }
   .library-filter-grid { grid-template-columns:1fr; }
   .library-heading-actions .primary-btn, .library-heading-actions .secondary-btn { flex:1; }
 }
+
+
+.library-pagination {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 15px; border-top:1px solid var(--line); color:var(--muted); font-size:11px;
+}
+.library-pagination > div { display:flex; align-items:center; gap:9px; }
+.library-pagination .secondary-btn { min-height:32px; padding:7px 10px; font-size:10px; }
+.library-pagination .secondary-btn:disabled { opacity:.4; cursor:not-allowed; }
+@media (max-width:520px) {
+  .library-pagination { align-items:flex-start; flex-direction:column; }
+  .library-pagination > div { width:100%; justify-content:space-between; }
+}
