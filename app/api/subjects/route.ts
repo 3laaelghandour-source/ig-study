@@ -19,7 +19,7 @@ async function getSubject(id: string) {
   return rows[0] ?? null;
 }
 
-async function subjectListing(userId: string, owner: boolean) {
+async function subjectListing(userId: string, owner: boolean, role: "owner" | "editor" | "viewer") {
   return owner
     ? db()`SELECT s.*, t.name AS term_name, t.level_id, l.name AS level_name,
         (SELECT COUNT(*)::int FROM files f WHERE f.subject_id=s.id AND f.is_deleted=FALSE) AS file_count,
@@ -30,9 +30,9 @@ async function subjectListing(userId: string, owner: boolean) {
       ORDER BY l.sort_order NULLS LAST, l.name, t.sort_order NULLS LAST, t.name, s.name`
     : db()`SELECT s.*, t.name AS term_name, t.level_id, l.name AS level_name,
         (SELECT COUNT(*)::int FROM files f WHERE f.subject_id=s.id AND f.is_deleted=FALSE) AS file_count,
-        (${user.role === "editor"} AND m.can_edit) AS can_edit,
-        (${user.role === "editor"} AND m.can_delete) AS can_delete,
-        (${user.role === "editor"} AND m.can_upload) AS can_upload
+        (${role === "editor"} AND m.can_edit) AS can_edit,
+        (${role === "editor"} AND m.can_delete) AS can_delete,
+        (${role === "editor"} AND m.can_upload) AS can_upload
       FROM subjects s
       JOIN subject_memberships m ON m.subject_id=s.id
       LEFT JOIN academic_terms t ON t.id=s.term_id
@@ -44,7 +44,7 @@ async function subjectListing(userId: string, owner: boolean) {
 export async function GET() {
   try {
     const user = await requireUser();
-    const rows = await subjectListing(user.id, user.role === "owner");
+    const rows = await subjectListing(user.id, user.role === "owner", user.role);
     return NextResponse.json({ subjects: rows });
   } catch (error) {
     const unauthorized = error instanceof Error && error.message === "UNAUTHORIZED";
