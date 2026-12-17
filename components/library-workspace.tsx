@@ -104,7 +104,7 @@ export default function LibraryWorkspace(props: Props) {
     if (subject) {
       setSubjectDraft(subject.name);
       setSubjectDescription(subject.description || "");
-      setSubjectTermId(subject.term_id || "");
+      setSubjectTermId(subject.term_id || "__unassigned__");
     } else {
       setSubjectDraft("");
       setSubjectDescription("");
@@ -170,7 +170,7 @@ export default function LibraryWorkspace(props: Props) {
 
   async function saveSubject() {
     if (!subjectDraft.trim() || !subjectTermId) return;
-    const body = { name: subjectDraft.trim(), description: subjectDescription, termId: subjectTermId };
+    const body = { name: subjectDraft.trim(), description: subjectDescription, termId: subjectTermId === "__unassigned__" ? "" : subjectTermId };
     const data = await send(manageSubjectId ? "PATCH" : "POST", "/api/subjects", { ...body, id: manageSubjectId });
     if (data?.subject) setManageSubjectId(data.subject.id);
   }
@@ -312,6 +312,7 @@ export default function LibraryWorkspace(props: Props) {
             <label className="field-label">{t("Semester", "الفصل الدراسي")}</label>
             <select className="filter-select" value={subjectTermId} onChange={event => { setSubjectTermId(event.target.value); setManageSubjectId(""); }} disabled={!terms.length}>
               <option value="">{t("Choose a semester", "اختر الفصل الدراسي")}</option>
+              <option value="__unassigned__">{t("Unassigned subjects", "مواد غير مصنفة")}</option>
               {terms.map(term => <option key={term.id} value={term.id}>{term.level_name} · {term.name}</option>)}
             </select>
             <label className="field-label">{t("Existing subject", "مادة موجودة")}</label>
