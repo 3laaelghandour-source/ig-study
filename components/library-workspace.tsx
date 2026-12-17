@@ -17,7 +17,7 @@ type FileItem = {
   id: string; subject_id: string; subject_name: string; pathname: string; file_name: string;
   content_type: string; size_bytes: string | number; created_at: string;
   term_id?: string | null; term_name?: string | null; level_id?: string | null; level_name?: string | null;
-  folder_id?: string | null; folder_name?: string | null;
+  folder_id?: string | null; folder_name?: string | null; folder_path?: string | null;
 };
 type FolderItem = {
   id: string; subject_id: string; parent_id: string | null; name: string;
@@ -184,11 +184,25 @@ export default function LibraryWorkspace(props: Props) {
     { value: "video", label: t("Video", "فيديو"), count: filesInFolder.filter(file => fileCategory(file) === "video").length },
     { value: "archives", label: t("Archives", "مضغوطات"), count: filesInFolder.filter(file => fileCategory(file) === "archives").length },
     { value: "other", label: t("Other", "أخرى"), count: filesInFolder.filter(file => fileCategory(file) === "other").length }
-  ];
+  ].filter(tab => tab.value === "all" || tab.count > 0);
   const visibleFileSet = useMemo(
     () => fileKind === "all" ? filesInFolder : filesInFolder.filter(file => fileCategory(file) === fileKind),
     [filesInFolder, fileKind]
   );
+  const duplicateNameCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    filesInFolder.forEach(file => {
+      const key = file.file_name.trim().normalize("NFKC").toLocaleLowerCase();
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [filesInFolder]);
+
+  useEffect(() => {
+    if (fileKind !== "all" && !filesInFolder.some(file => fileCategory(file) === fileKind)) {
+      onFileKindChange("all");
+    }
+  }, [fileKind, filesInFolder, onFileKindChange]);
   const pageSize = 40;
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(visibleFileSet.length / pageSize));
@@ -394,7 +408,6 @@ export default function LibraryWorkspace(props: Props) {
       </div>
       <div className="library-heading-actions">
         <button className="secondary-btn" type="button" onClick={() => void onRefresh()}><RefreshCw size={14}/>{t("Refresh", "تحديث")}</button>
-        {canUpload && <button className="primary-btn" type="button" onClick={uploadToCurrentFolder}><UploadCloud size={15}/>{t("Upload files", "رفع ملفات")}</button>}
       </div>
     </div>
 
@@ -542,12 +555,29 @@ export default function LibraryWorkspace(props: Props) {
       <div><b>{t("Library contents", "محتويات المكتبة")}</b><span>{selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
       <span className="pill">{visibleFileSet.length} {t("items", "عنصر")}</span>
     </div>
+    {canUpload && <div className="library-upload-bar">
+      <div className="library-upload-copy">
+        <span className="library-upload-icon"><UploadCloud size={18}/></span>
+        <div><b>{t("Add study files", "إضافة ملفات دراسية")}</b><small>{t("Choose multiple files and keep them in the right place.", "حدد أكثر من ملف واحفظهم في المكان الصحيح.")}</small></div>
+      </div>
+      <div className="library-upload-target">
+        <span>{t("Upload destination", "مكان الرفع")}</span>
+        <strong>{selectedSubject
+          ? [subjects.find(subject => subject.id === selectedSubject)?.name, ...folderPath.map(folder => folder.name)].filter(Boolean).join(" / ")
+          : t("Choose a subject in the upload window", "اختر المادة من نافذة الرفع")}</strong>
+      </div>
+      <button className="primary-btn" type="button" onClick={() => selectedSubject ? uploadToCurrentFolder() : onUpload(null, "")}>
+        <UploadCloud size={15}/>{selectedSubject ? t("Upload here", "رفع هنا") : t("Choose destination", "اختيار مكان الرفع")}
+      </button>
+    </div>}
     <section className="panel library-results">
-      {visibleFileSet.length ? <div className="file-list">{visibleFiles.map(file => <div className="file-row" key={file.id}>
+      {visibleFileSet.length ? <div className="file-list">{visibleFiles.map(file => {
+        const duplicateCount = duplicateNameCounts.get(file.file_name.trim().normalize("NFKC").toLocaleLowerCase()) || 0;
+        return <div className="file-row" key={file.id}>
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
-          <div className="file-name">{file.file_name}</div>
-          <div className="file-meta">{[file.level_name, file.term_name, file.subject_name, formatBytes(file.size_bytes), relativeDate(file.created_at, language)].filter(Boolean).join(" · ")}</div>
+          <div className="file-name">{file.file_name}{duplicateCount > 1 && <span className="file-duplicate-label">{t("Same name ×", "اسم مكرر ×")}{duplicateCount}</span>}</div>
+          <div className="file-meta">{[file.level_name, file.term_name, file.subject_name, !selectedSubject ? (file.folder_path || file.folder_name) : null, formatBytes(file.size_bytes), relativeDate(file.created_at, language)].filter(Boolean).join(" · ")}</div>
         </div>
         <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onOpenFile(file)} title={t("Open file", "فتح الملف")}><ArrowUpRight size={14}/></button>
         {canManage && selectedSubject && <select className="filter-select file-move-select" aria-label={t("Move file to folder", "نقل الملف إلى تقسيم")} title={t("Move file to folder", "نقل الملف إلى تقسيم")} value={file.folder_id || ""} disabled={movingFileId === file.id} onChange={event => void moveFile(file.id, event.target.value)}>
@@ -558,8 +588,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>)}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
         <b>{t("No files in this section yet", "مفيش ملفات في التقسيم ده لسه")}</b>
-        <p>{t("Upload multiple documents, images, audio recordings, or videos here. They will be grouped automatically by level, semester, and subject.", "ارفع عدة مستندات أو صور أو تسجيلات صوتية أو فيديوهات من هنا، وسيتم تنظيمها تلقائيًا حسب المستوى والفصل والمادة.")}</p>
-        {canUpload && <button className="primary-btn" type="button" onClick={uploadToCurrentFolder}><UploadCloud size={14}/>{t("Upload files here", "ارفع الملفات هنا")}</button>}
+        <p>{t("Choose another file type, or use the upload area above to add material to this section.", "جرّب نوع ملفات تاني، أو استخدم منطقة الرفع الموجودة فوق لإضافة ملفات هنا.")}</p>
       </div>}
       {visibleFileSet.length > pageSize && <div className="library-pagination">
         <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleFileSet.length)} {t("of", "من")} {visibleFileSet.length}</span>
