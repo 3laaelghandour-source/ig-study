@@ -40,8 +40,10 @@ Run `db/schema.sql`, then `db/migrations/001_username_password.sql`, then `db/mi
 - The setup endpoint checks the users table in a database transaction and permits only the first account to become owner. Once created, setup returns `409` and cannot be used again.
 - Remove `BOOTSTRAP_SECRET` from Vercel after the owner is created and redeploy. The owner account remains usable; public self-registration is never enabled.
 
-## 7. Invite the team
-Sign in as owner → Members → create an invitation by choosing a unique username. The invited person sets their password using the single-use invitation link. Assign Editor/Viewer and upload rights deliberately. Invitations expire after 72 hours.
+## 7. Invite and manage the team
+Sign in as owner → Members → create an invitation by choosing a unique username. The invited person sets their password using the single-use invitation link. Assign Editor/Viewer and upload rights deliberately. Invitations expire after 72 hours. You can generate a fresh activation link for an unaccepted invitation; doing so invalidates the previous link and starts a new 72-hour window.
+
+The default workspace limit is **20 total accounts**, including the owner and unexpired invitations. Set `WORKSPACE_MAX_USERS` in Vercel Project → Settings → Environment Variables to change the limit (up to 500), then redeploy. If omitted, the app uses 20. The owner can permanently delete non-owner accounts from Members; deleting an account removes its access and subject memberships while keeping files and notes created by that account. A deleted username can be invited again.
 
 ## 8. Verify before uploading real study data
 - Confirm Blob access is Private.

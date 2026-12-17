@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { getWorkspaceMemberLimit } from "@/lib/workspace";
 
 export async function GET(request: Request) {
   try {
@@ -31,13 +32,14 @@ export async function POST(request: Request) {
     if (!token || password.length < 12) return NextResponse.json({ error: "Use a valid invitation and a password of at least 12 characters." }, { status: 400 });
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const created = await db().begin(async tx => {
+      await tx`SELECT pg_advisory_xact_lock(91622701)`;
       const invites = await tx`SELECT * FROM invitations WHERE token_hash=${tokenHash} AND accepted_at IS NULL AND expires_at > NOW() LIMIT 1 FOR UPDATE`;
       const invite = invites[0];
       if (!invite) throw new Error("INVITE_INVALID");
       const existing = await tx`SELECT id FROM users WHERE LOWER(username)=LOWER(${invite.username}) LIMIT 1`;
       if (existing.length) throw new Error("USERNAME_EXISTS");
       const counts = await tx`SELECT COUNT(*)::int AS count FROM users WHERE is_active=TRUE`;
-      if (Number(counts[0].count) >= 5) throw new Error("TEAM_LIMIT");
+      if (Number(counts[0].count) >= getWorkspaceMemberLimit()) throw new Error("TEAM_LIMIT");
       const hash = await bcrypt.hash(password, 12);
       const users = await tx`
         INSERT INTO users (username, name, password_hash, role, can_upload)
@@ -59,7 +61,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const status = message === "INVITE_INVALID" ? 400 : message === "USERNAME_EXISTS" || message === "TEAM_LIMIT" ? 409 : 500;
-    const text = message === "INVITE_INVALID" ? "This invitation is invalid, expired, or already used." : message === "USERNAME_EXISTS" ? "This username is already in use." : message === "TEAM_LIMIT" ? "The workspace already has five users." : "Could not accept invitation.";
+    const text = message === "INVITE_INVALID" ? "This invitation is invalid, expired, or already used." : message === "USERNAME_EXISTS" ? "This username is already in use." : message === "TEAM_LIMIT" ? `The workspace account limit (${getWorkspaceMemberLimit()}) has been reached.` : "Could not accept invitation.";
     return NextResponse.json({ error: text }, { status });
   }
 }

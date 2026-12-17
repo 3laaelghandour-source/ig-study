@@ -2022,3 +2022,65 @@ html, body {
     transition-duration: .01ms !important;
   }
 }
+
+/* Account administration and renewed invite links */
+.member-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+.member-actions .danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.invite-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.invite-link-output {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.invite-link-output span {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.invite-reissue-btn {
+  flex: 0 0 auto;
+}
+@media (max-width: 760px) {
+  .member-actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+  .invite-row {
+    align-items: flex-start;
+  }
+  .invite-link-output {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .invite-link-output .secondary-btn {
+    justify-content: center;
+  }
+  .invite-reissue-btn {
+    margin-inline-start: auto;
+  }
+}
