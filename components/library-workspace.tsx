@@ -132,7 +132,7 @@ export default function LibraryWorkspace(props: Props) {
   const [renameDraft, setRenameDraft] = useState("");
   const [movingFileId, setMovingFileId] = useState("");
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
-  const [bulkFolderId, setBulkFolderId] = useState("");
+  const [bulkFolderId, setBulkFolderId] = useState("__keep__");
   const [bulkAcademicType, setBulkAcademicType] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
@@ -225,7 +225,7 @@ export default function LibraryWorkspace(props: Props) {
     if (academicKind !== "all" && !baseFileSet.some(file => (file.academic_type || "other") === academicKind)) onAcademicKindChange("all");
   }, [fileKind, filesInFolder, onFileKindChange, academicKind, baseFileSet, onAcademicKindChange]);
 
-  useEffect(() => { setSelectedFileIds([]); setBulkFolderId(""); setBulkAcademicType(""); }, [selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly]);
+  useEffect(() => { setSelectedFileIds([]); setBulkFolderId("__keep__"); setBulkAcademicType(""); }, [selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly]);
   const pageSize = 40;
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(visibleFileSet.length / pageSize));
@@ -340,7 +340,7 @@ export default function LibraryWorkspace(props: Props) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Could not organize selected files.");
       setSelectedFileIds([]);
-      setBulkFolderId("");
+      setBulkFolderId("__keep__");
       setBulkAcademicType("");
       await Promise.all([refreshFolders(), onRefresh()]);
     } catch (error) {
