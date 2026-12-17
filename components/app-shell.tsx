@@ -227,7 +227,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     const termId=preferred?.term_id||selectedTerm||fallback?.term_id||terms.find(term=>term.level_id===levelId)?.id||"";
     const subjectId=preferred?.id||subjects.find(subject=>subject.term_id===termId)?.id||"";
     setUploadLevel(levelId);setUploadTerm(termId);setUploadSubject(subjectId);
-    setUploadFolderId(folderId);setUploadFolderLabel(folderLabel);
+    setUploadFolderId(folderId);setUploadFolderLabel(folderLabel||(subjectId?(subjects.find(subject=>subject.id===subjectId)?.name||""):""));
     setUploadFiles(null);setUploadStatus("");open("upload");
   }
 
