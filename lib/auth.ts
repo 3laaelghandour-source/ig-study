@@ -36,19 +36,22 @@ export async function sessionUser() {
   const jar = await cookies();
   const token = jar.get(COOKIE_NAME)?.value;
   if (!token) return null;
+  let payload;
   try {
-    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
-    if (typeof payload.sub !== "string") return null;
-    const rows = await db()`
-      SELECT id, username, name, role, can_upload, is_active
-      FROM users WHERE id = ${payload.sub} LIMIT 1
-    `;
-    const user = rows[0];
-    if (!user || !user.is_active) return null;
-    return user as { id: string; username: string; name: string; role: "owner" | "editor" | "viewer"; can_upload: boolean; is_active: boolean };
+    ({ payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] }));
   } catch {
     return null;
   }
+  if (typeof payload.sub !== "string") return null;
+
+  // Keep database failures distinguishable from an invalid or expired session.
+  const rows = await db()`
+    SELECT id, username, name, role, can_upload, is_active
+    FROM users WHERE id = ${payload.sub} LIMIT 1
+  `;
+  const user = rows[0];
+  if (!user || !user.is_active) return null;
+  return user as { id: string; username: string; name: string; role: "owner" | "editor" | "viewer"; can_upload: boolean; is_active: boolean };
 }
 
 export async function requireUser() {
