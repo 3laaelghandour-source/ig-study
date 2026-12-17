@@ -83,6 +83,18 @@ function fileCategory(file: FileItem) {
   return "other";
 }
 
+function folderDisplayName(folderId: string, folders: FolderItem[]) {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let current = folders.find(folder => folder.id === folderId);
+  while (current && !seen.has(current.id)) {
+    seen.add(current.id);
+    names.unshift(current.name);
+    current = current.parent_id ? folders.find(folder => folder.id === current?.parent_id) : undefined;
+  }
+  return names.join(" / ");
+}
+
 export default function LibraryWorkspace(props: Props) {
   const {
     language, t, levels, terms, subjects, files, selectedLevel, selectedTerm,
@@ -110,6 +122,7 @@ export default function LibraryWorkspace(props: Props) {
   const [folderBusy, setFolderBusy] = useState(false);
   const [renamingFolderId, setRenamingFolderId] = useState("");
   const [renameDraft, setRenameDraft] = useState("");
+  const [movingFileId, setMovingFileId] = useState("");
 
   const termsForLevel = useMemo(
     () => terms.filter(term => term.level_id === manageLevelId),
@@ -253,6 +266,23 @@ export default function LibraryWorkspace(props: Props) {
     } catch (error) {
       setFolderError(error instanceof Error ? error.message : "Could not delete folder.");
     } finally { setFolderBusy(false); }
+  }
+
+  async function moveFile(fileId: string, folderId: string) {
+    if (!selectedSubject) return;
+    setMovingFileId(fileId);
+    setFolderError("");
+    try {
+      const response = await fetch("/api/files", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: fileId, subjectId: selectedSubject, folderId: folderId || null })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not move file.");
+      await Promise.all([refreshFolders(), onRefresh()]);
+    } catch (error) {
+      setFolderError(error instanceof Error ? error.message : "Could not move file.");
+    } finally { setMovingFileId(""); }
   }
 
   function uploadToCurrentFolder() {
@@ -520,6 +550,10 @@ export default function LibraryWorkspace(props: Props) {
           <div className="file-meta">{[file.level_name, file.term_name, file.subject_name, formatBytes(file.size_bytes), relativeDate(file.created_at, language)].filter(Boolean).join(" · ")}</div>
         </div>
         <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onOpenFile(file)} title={t("Open file", "فتح الملف")}><ArrowUpRight size={14}/></button>
+        {canManage && selectedSubject && <select className="filter-select file-move-select" aria-label={t("Move file to folder", "نقل الملف إلى تقسيم")} title={t("Move file to folder", "نقل الملف إلى تقسيم")} value={file.folder_id || ""} disabled={movingFileId === file.id} onChange={event => void moveFile(file.id, event.target.value)}>
+          <option value="">{t("Main folder", "المجلد الرئيسي")}</option>
+          {folders.map(folder => <option key={folder.id} value={folder.id}>{folderDisplayName(folder.id, folders)}</option>)}
+        </select>}
         <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onDeleteFile(file.id)} title={t("Move to trash", "نقل إلى سلة المحذوفات")}><Trash2 size={14}/></button>
       </div>)}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
