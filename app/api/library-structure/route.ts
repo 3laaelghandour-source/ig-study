@@ -8,7 +8,7 @@ function isOwner(user: { role: string }) {
 }
 
 function cleanName(value: unknown) {
-  return typeof value === "string" ? value.trim().replace(/\\s+/g, " ") : "";
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
 function responseError(error: unknown, fallback: string) {
