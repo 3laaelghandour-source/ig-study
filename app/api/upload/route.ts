@@ -86,7 +86,7 @@ export async function POST(request: Request) {
             FROM file_versions WHERE file_id=${old.id}
           `;
           await db()`
-            UPDATE files SET pathname=${blob.pathname}, content_type=${blob.contentType || "application/octet-stream"},
+            UPDATE files SET file_name=${name}, pathname=${blob.pathname}, content_type=${blob.contentType || "application/octet-stream"},
               size_bytes=${Number(metadata.size || 0)}, sha256=${sha256}, uploaded_by=${payload.userId},
               academic_type=${payload.academicType || old.academic_type}
             WHERE id=${old.id} AND subject_id=${payload.subjectId}
