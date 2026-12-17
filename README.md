@@ -2,7 +2,11 @@
 
 Private academic workspace for organizing college files, images, audio recordings, notes, and study materials.
 
-## Interface\n- Arabic is the default language on first visit; English is available from the language switch.\n- RTL layout is applied automatically for Arabic.\n\n## Stack
+## Interface
+- Arabic is the default language on first visit; English is available from the language switch.
+- RTL layout is applied automatically for Arabic.
+
+## Stack
 - Next.js App Router + TypeScript
 - PostgreSQL (Neon)
 - Vercel Blob **Private** storage
@@ -15,7 +19,9 @@ Private academic workspace for organizing college files, images, audio recording
 3. Add a Neon PostgreSQL database and copy its pooled connection string to `DATABASE_URL`.
 4. Create a **Private** Vercel Blob store and connect it to this Vercel project.
 5. Add the environment variables listed in `.env.example`.
-6. Before the first deploy, set a strong random `BOOTSTRAP_SECRET` in Vercel Environment Variables.\n7. Deploy. The login screen will show **Set up owner account** while no users exist. Open `/setup`, enter the same setup key, and choose the owner's username and password.\n8. Remove `BOOTSTRAP_SECRET` from Vercel after the owner is created and redeploy.
+6. Before the first deploy, set a strong random `BOOTSTRAP_SECRET` in Vercel Environment Variables.
+7. Deploy. The login screen will show **Set up owner account** while no users exist. Open `/setup`, enter the same setup key, and choose the owner's username and password.
+8. Remove `BOOTSTRAP_SECRET` from Vercel after the owner is created and redeploy.
 
 
 See `docs/DEPLOYMENT.md` for the full guide.
