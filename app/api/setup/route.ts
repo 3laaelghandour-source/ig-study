@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { secret, username, password } = body ?? {};
-    const normalizedUsername = typeof username === "string" ? username.trim().toLowerCase() : "";
+    const normalizedUsername = typeof username === "string" ? username.trim() : "";
     if (!process.env.BOOTSTRAP_SECRET || secret !== process.env.BOOTSTRAP_SECRET) {
       return NextResponse.json({ error: "Invalid setup key." }, { status: 403 });
     }
