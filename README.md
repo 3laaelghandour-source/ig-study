@@ -6,7 +6,7 @@ Private academic workspace for organizing college files, images, audio recording
 - Next.js App Router + TypeScript
 - PostgreSQL (Neon)
 - Vercel Blob **Private** storage
-- Invite-only authentication with secure HTTP-only sessions
+- Invite-only **username + password** authentication with secure HTTP-only sessions
 - Responsive UI with Dark / Light themes
 
 ## First deployment
@@ -15,7 +15,7 @@ Private academic workspace for organizing college files, images, audio recording
 3. Add a Neon PostgreSQL database and copy its pooled connection string to `DATABASE_URL`.
 4. Create a **Private** Vercel Blob store and connect it to this Vercel project.
 5. Add the environment variables listed in `.env.example`.
-6. Deploy. Open `/setup` and create the first owner account using `BOOTSTRAP_SECRET`.
+6. Deploy. Open `/setup` and create the first owner username and password using `BOOTSTRAP_SECRET`.
 7. Delete/rotate the bootstrap secret after the owner account is created.
 
 See `docs/DEPLOYMENT.md` for the full guide.
@@ -27,4 +27,4 @@ See `docs/DEPLOYMENT.md` for the full guide.
 - Configure a strong, random `SESSION_SECRET` and `BOOTSTRAP_SECRET`.
 
 ## Status
-The initial application foundation is committed. Production use requires completing the external Vercel / Neon / Blob connection steps and running the deployment checklist.
+The app foundation and username/password sign-in are committed. Production use still requires connecting Vercel / Neon / private Blob and following the deployment checklist.
