@@ -22,7 +22,7 @@ export async function GET(request: Request) {
           ORDER BY f.created_at DESC LIMIT 500`
         : [];
     } else if (user.role === "owner") {
-      rows = await db()`SELECT f.*, s.name AS subject_name, s.term_id,
+      rows = await db()`SELECT f.*, s.name AS subject_name, fo.name AS folder_name, s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
         LEFT JOIN folders fo ON fo.id=f.folder_id
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
         LEFT JOIN users u ON u.id=f.uploaded_by
         WHERE f.is_deleted=FALSE ORDER BY f.created_at DESC LIMIT 500`;
     } else {
-      rows = await db()`SELECT f.*, s.name AS subject_name, s.term_id,
+      rows = await db()`SELECT f.*, s.name AS subject_name, fo.name AS folder_name, s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
         JOIN subject_memberships m ON m.subject_id=f.subject_id
