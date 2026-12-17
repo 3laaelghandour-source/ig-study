@@ -61,6 +61,7 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   const [modal,setModal]=useState<"subject"|"note"|"upload"|"invite"|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [isLoading,setIsLoading]=useState(true);
   const [subjectName,setSubjectName]=useState("");
   const [subjectDescription,setSubjectDescription]=useState("");
   const [subjectTermId,setSubjectTermId]=useState("");
@@ -81,38 +82,59 @@ export default function AppShell({initialUser}:{initialUser:User}) {
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("ig-study-theme",theme);},[theme]);
 
   const loadCore=useCallback(async()=>{
-    const results=await Promise.all([
-      fetch("/api/subjects"),
-      fetch("/api/files"),
-      fetch("/api/dashboard"),
-      fetch("/api/library-structure")
-    ]);
-    if(results.some(response=>response.status===401)){
-      window.location.href="/login";
-      return;
+    setIsLoading(true);
+    const endpoints=[
+      {url:"/api/subjects",label:t("subjects","المواد")},
+      {url:"/api/files",label:t("files","الملفات")},
+      {url:"/api/dashboard",label:t("dashboard","لوحة العمل")},
+      {url:"/api/library-structure",label:t("library structure","هيكل المكتبة")}
+    ];
+    try{
+      const payloads=await Promise.all(endpoints.map(async endpoint=>{
+        let response:Response;
+        try{
+          response=await fetch(endpoint.url,{cache:"no-store"});
+        }catch{
+          throw new Error((language==="ar"?"تعذر الاتصال أثناء تحميل ":"Could not connect while loading ")+endpoint.label);
+        }
+        if(response.status===401){
+          window.location.href="/login";
+          return null;
+        }
+        if(!response.ok){
+          const details=await response.json().catch(()=>({}));
+          throw new Error(endpoint.label+": "+(details.error||("HTTP "+response.status)));
+        }
+        try{
+          return await response.json();
+        }catch{
+          throw new Error((language==="ar"?"استجابة غير صالحة من ":"Invalid response from ")+endpoint.label);
+        }
+      }));
+      if(payloads.some(value=>value===null))return;
+      const [subjectsData,filesData,dashboardData,structureData]=payloads as [
+        {subjects?:Subject[]},{files?:FileItem[]},{stats?:typeof stats,activity?:ActivityItem[]},{levels?:Level[],terms?:Term[]}
+      ];
+      const nextSubjects:Subject[]=subjectsData.subjects||[];
+      const nextLevels:Level[]=structureData.levels||[];
+      const nextTerms:Term[]=structureData.terms||[];
+      setSubjects(nextSubjects);
+      setFiles(filesData.files||[]);
+      setStats(dashboardData.stats||{subjects:0,files:0,notes:0,bytes:0});
+      setActivity(dashboardData.activity||[]);
+      setLevels(nextLevels);
+      setTerms(nextTerms);
+      setSelectedSubject(old=>old&&nextSubjects.some(subject=>subject.id===old)?old:"");
+      setSelectedLevel(old=>old&&nextLevels.some(level=>level.id===old)?old:"");
+      setSelectedTerm(old=>old&&nextTerms.some(term=>term.id===old)?old:"");
+      setError("");
+    }catch(loadError){
+      setError(loadError instanceof Error?loadError.message:(language==="ar"?"تعذر تحميل مساحة العمل. حاول مرة أخرى.":"Unable to load the workspace. Please retry."));
+    }finally{
+      setIsLoading(false);
     }
-    const failed=results.find(response=>!response.ok);
-    if(failed){
-      const details=await failed.json().catch(()=>({}));
-      throw new Error(details.error||"Workspace data is temporarily unavailable. Please retry.");
-    }
-    const [subjectsData,filesData,dashboardData,structureData]=await Promise.all(
-      results.map(response=>response.json())
-    );
-    const nextSubjects:Subject[]=subjectsData.subjects||[];
-    const nextLevels:Level[]=structureData.levels||[];
-    const nextTerms:Term[]=structureData.terms||[];
-    setSubjects(nextSubjects);
-    setFiles(filesData.files||[]);
-    setStats(dashboardData.stats||{subjects:0,files:0,notes:0,bytes:0});
-    setActivity(dashboardData.activity||[]);
-    setLevels(nextLevels);
-    setTerms(nextTerms);
-    setSelectedSubject(old=>old&&nextSubjects.some(subject=>subject.id===old)?old:"");
-    setSelectedLevel(old=>old&&nextLevels.some(level=>level.id===old)?old:"");
-    setSelectedTerm(old=>old&&nextTerms.some(term=>term.id===old)?old:"");
-  },[]);
-  useEffect(()=>{loadCore().catch(()=>setError("Unable to connect to the workspace."));},[loadCore]);
+  },[language,t]);
+  useEffect(()=>{void loadCore();},[loadCore]);
   useEffect(()=>{if(section==="notes"&&selectedSubject)fetch("/api/notes?subjectId="+selectedSubject).then(r=>r.json()).then(d=>setNotes(d.notes||[])).catch(()=>setNotes([]));},[section,selectedSubject]);
   useEffect(()=>{if(section==="members"&&user.role==="owner")Promise.all([fetch("/api/users"),fetch("/api/invitations")]).then(async r=>{const a=await r[0].json(),b=await r[1].json();setMembers(a.users||[]);setInvites(b.invitations||[]);}).catch(()=>{});},[section,user.role]);
   useEffect(()=>{if(section==="trash")fetch("/api/trash").then(r=>r.json()).then(d=>setTrash(d.files||[])).catch(()=>setTrash([]));},[section]);
@@ -223,7 +245,8 @@ export default function AppShell({initialUser}:{initialUser:User}) {
     <main className="main-area">
       <header className="topbar"><div style={{display:"flex",alignItems:"center",gap:12}}><button className="icon-btn mobile-toggle" onClick={()=>setMobileOpen(true)}><Menu size={17}/></button><div className="breadcrumb"><span>iG Study</span><ChevronRight size={13}/><strong>{title}</strong></div></div><div className="top-actions"><label className="search-box"><Search size={15}/><input placeholder={t("Search your library…","ابحث في مكتبتك…")} value={search} onChange={e=>setSearch(e.target.value)}/></label><button className="secondary-btn" style={{whiteSpace:"nowrap"}} onClick={()=>setLanguage(language==="ar"?"en":"ar")} title={t("Switch language","تغيير اللغة")}>{language==="ar"?"English":"العربية"}</button><button className="icon-btn" onClick={()=>setTheme(theme==="dark"?"light":"dark")} title={t("Toggle theme","تغيير المظهر")}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button>{canUpload&&<button className="primary-btn" onClick={startUpload}><UploadCloud size={15}/><span>{t("Upload","رفع ملف")}</span></button>}</div></header>
       <div className="content">
-        {error&&<div className="inline-error">{language==="ar"?"حدث خطأ: "+error:error} <button className="text-link" onClick={()=>setError("")}>{t("Dismiss","إخفاء")}</button></div>}
+        {isLoading&&<div className="workspace-loading"><span className="workspace-loading-dot"/>{t("Syncing workspace…","جارٍ تحديث مساحة العمل…")}</div>}
+        {error&&<div className="inline-error workspace-error"><span>{language==="ar"?"حدث خطأ: "+error:error}</span><div><button className="text-link" onClick={()=>void loadCore()}>{t("Retry","إعادة المحاولة")}</button><button className="text-link" onClick={()=>setError("")}>{t("Dismiss","إخفاء")}</button></div></div>}
         {section==="overview"&&<><PageHeading eyebrow={t("Your workspace","مساحة العمل")} title={t("Good to see you, "+hello+".","مرحبًا بعودتك، "+hello+".")} description={t("Your college materials, neatly collected and ready when you need them.","مواد دراستك وملفاتك كلها منظمة وجاهزة وقت ما تحتاجها.")} right={<button className="secondary-btn" onClick={()=>loadCore()}><Activity size={14}/> {t("Refresh","تحديث")}</button>}/><div className="hero-card"><div className="hero-copy"><div className="hero-kicker">{t("A calmer way to study","طريقة أهدأ لتنظيم دراستك")}</div><h2 className="hero-title">{t("Your knowledge, in one place.","كل معرفتك في مكان واحد.")}</h2><div className="hero-description">{t("Keep every lecture, recording, image, and important thought organized in your private academic library.","نظّم المحاضرات والتسجيلات والصور وملاحظاتك داخل مكتبتك الأكاديمية الخاصة.")}</div></div><div className="hero-orb"><BookOpen size={37}/></div></div><div className="stats-grid"><Stat icon={BookOpen} label={t("Subjects","المواد")} value={String(stats.subjects)} foot={t("Organized study areas","مواد دراسية منظمة")}/><Stat icon={FileText} label={t("Files & media","الملفات والوسائط")} value={String(stats.files)} foot={t("Across your library","في مكتبتك")}/><Stat icon={StickyNote} label={t("Notes","الملاحظات")} value={String(stats.notes)} foot={t("Saved knowledge","ملاحظاتك المحفوظة")}/><Stat icon={HardDrive} label={t("Storage used","المساحة المستخدمة")} value={bytes(stats.bytes)} foot={t("Expandable cloud storage","تخزين سحابي قابل للتوسع")}/></div><div className="section-row"><div><div className="section-title">{t("Your subjects","موادك الدراسية")}</div><div className="section-subtitle">{t("Jump back into a study area","ارجع بسرعة إلى أي مادة")}</div></div>{user.role==="owner"&&<button className="text-link" onClick={()=>open("subject")}>{t("+ Add subject","إضافة مادة")}</button>}</div>{subjects.length?<div className="subject-grid">{subjects.slice(0,6).map(s=><button className="subject-card" key={s.id} onClick={()=>{setSelectedSubject(s.id);go("library");}}><div className="subject-icon"><FolderOpen size={18}/></div><div className="subject-name">{s.name}</div><div className="subject-meta"><span>{s.file_count||0} {t("files","ملف")}</span><span>{t("Open","فتح")} <ArrowUpRight size={11}/></span></div></button>)}</div>:<Empty icon={Library} title={t("Your library is ready","مكتبتك جاهزة")} text={t("Create your first subject to start organizing lectures, images, audio, and notes.","أنشئ أول مادة لتبدأ تنظيم المحاضرات والصور والتسجيلات والملاحظات.")} action={user.role==="owner"?()=>open("subject"):undefined} actionLabel={t("Create first subject","إنشاء أول مادة")}/>}<div className="split-grid" style={{marginTop:25}}><div className="panel"><div className="panel-head"><span className="panel-title">{t("Recent files","أحدث الملفات")}</span><button className="text-link" onClick={()=>go("library")}>{t("View library","عرض المكتبة")}</button></div><div className="file-list">{files.slice(0,5).map(f=><FileRow language={language} key={f.id} item={f} onOpen={()=>window.open("/api/files/stream?pathname="+encodeURIComponent(f.pathname),"_blank")} onDelete={()=>trashFile(f.id)}/>) }{!files.length&&<div style={{padding:16}}><Empty icon={File} title={t("No files yet","لا توجد ملفات بعد")} text={t("Uploaded material will appear here.","ستظهر الملفات التي ترفعها هنا.")}/></div>}</div></div><div className="panel"><div className="panel-head"><span className="panel-title">{t("Recent activity","النشاط الأخير")}</span><Activity size={15}/></div><div className="panel-body">{activity.length?activity.slice(0,7).map((a,i)=><div className="activity-item" key={i}><span className="activity-dot"/><span className="activity-text"><b>{a.user_name||"A member"}</b> {activityLabel(a.action,language)}{a.details?.name?" · "+a.details.name:""}</span><span className="activity-time">{ago(a.created_at,language)}</span></div>):<p className="muted" style={{fontSize:11}}>{t("Activity appears here as your team works.","سيظهر النشاط هنا أثناء استخدام الفريق.")}</p>}</div></div></div></>}
 
         {section==="library"&&<LibraryWorkspace
