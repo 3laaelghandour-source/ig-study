@@ -312,7 +312,7 @@ export default function LibraryWorkspace(props: Props) {
           <section className="library-manager-card">
             <div className="library-step"><span>03</span><div><b>{t("Subjects", "المواد الدراسية")}</b><small>{t("Place each subject inside its semester.", "اربط كل مادة بالفصل الدراسي الخاص بها.")}</small></div></div>
             <label className="field-label">{t("Semester", "الفصل الدراسي")}</label>
-            <select className="filter-select" value={subjectTermId} onChange={event => { setSubjectTermId(event.target.value); setManageSubjectId(""); }} disabled={!terms.length}>
+            <select className="filter-select" value={subjectTermId} onChange={event => setSubjectTermId(event.target.value)} disabled={!terms.length}>
               <option value="">{t("Choose a semester", "اختر الفصل الدراسي")}</option>
               <option value="__unassigned__">{t("Unassigned subjects", "مواد غير مصنفة")}</option>
               {terms.map(term => <option key={term.id} value={term.id}>{term.level_name} · {term.name}</option>)}
@@ -320,6 +320,10 @@ export default function LibraryWorkspace(props: Props) {
             <label className="field-label">{t("Existing subject", "مادة موجودة")}</label>
             <select className="filter-select" value={manageSubjectId} onChange={event => setManageSubjectId(event.target.value)} disabled={!subjectTermId}>
               <option value="">{t("Create a new subject", "إنشاء مادة جديدة")}</option>
+              {manageSubjectId && !subjectsForTerm.some(subject => subject.id === manageSubjectId) && (() => {
+                const current = subjects.find(subject => subject.id === manageSubjectId);
+                return current ? <option value={current.id}>{current.name} · {t("currently elsewhere", "موجودة في تصنيف آخر")}</option> : null;
+              })()}
               {subjectsForTerm.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
             </select>
             <label className="field-label">{t("Subject name", "اسم المادة")}</label>
