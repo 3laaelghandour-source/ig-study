@@ -5,6 +5,7 @@ import { createSession } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 
 export const runtime = "nodejs";
+const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]{3,24}$/;
 
 export async function GET() {
   try {
@@ -18,21 +19,22 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { secret, name, email, password } = body ?? {};
+    const { secret, username, password } = body ?? {};
+    const normalizedUsername = typeof username === "string" ? username.trim().toLowerCase() : "";
     if (!process.env.BOOTSTRAP_SECRET || secret !== process.env.BOOTSTRAP_SECRET) {
       return NextResponse.json({ error: "Invalid setup key." }, { status: 403 });
     }
-    if (typeof name !== "string" || name.trim().length < 2 || typeof email !== "string" || !email.includes("@") || typeof password !== "string" || password.length < 12) {
-      return NextResponse.json({ error: "Enter a name, valid email, and password with at least 12 characters." }, { status: 400 });
+    if (!USERNAME_PATTERN.test(normalizedUsername) || typeof password !== "string" || password.length < 12) {
+      return NextResponse.json({ error: "Username must be 3–24 characters (letters, numbers, dot, underscore, hyphen) and password at least 12 characters." }, { status: 400 });
     }
     const created = await db().begin(async tx => {
       const count = await tx`SELECT COUNT(*)::int AS count FROM users`;
       if (Number(count[0]?.count ?? 0) !== 0) throw new Error("SETUP_ALREADY_COMPLETED");
       const hash = await bcrypt.hash(password, 12);
       const rows = await tx`
-        INSERT INTO users (email, name, password_hash, role, can_upload)
-        VALUES (${email.trim().toLowerCase()}, ${name.trim()}, ${hash}, 'owner', TRUE)
-        RETURNING id, email, name, role, can_upload
+        INSERT INTO users (username, name, password_hash, role, can_upload)
+        VALUES (${normalizedUsername}, ${normalizedUsername}, ${hash}, 'owner', TRUE)
+        RETURNING id, username, name, role, can_upload
       `;
       return rows[0];
     });
