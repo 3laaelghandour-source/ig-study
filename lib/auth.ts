@@ -36,18 +36,19 @@ export async function sessionUser() {
   const jar = await cookies();
   const token = jar.get(COOKIE_NAME)?.value;
   if (!token) return null;
-  let payload;
+  let userId: string;
   try {
-    ({ payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] }));
+    const verified = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    if (typeof verified.payload.sub !== "string") return null;
+    userId = verified.payload.sub;
   } catch {
     return null;
   }
-  if (typeof payload.sub !== "string") return null;
 
   // Keep database failures distinguishable from an invalid or expired session.
   const rows = await db()`
     SELECT id, username, name, role, can_upload, is_active
-    FROM users WHERE id = ${payload.sub} LIMIT 1
+    FROM users WHERE id = ${userId} LIMIT 1
   `;
   const user = rows[0];
   if (!user || !user.is_active) return null;
