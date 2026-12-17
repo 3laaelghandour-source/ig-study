@@ -16,32 +16,32 @@ export async function POST(request: Request) {
       const invites = await tx`SELECT * FROM invitations WHERE token_hash=${tokenHash} AND accepted_at IS NULL AND expires_at > NOW() LIMIT 1 FOR UPDATE`;
       const invite = invites[0];
       if (!invite) throw new Error("INVITE_INVALID");
-      const existing = await tx`SELECT id FROM users WHERE email=${invite.email} LIMIT 1`;
-      if (existing.length) throw new Error("EMAIL_EXISTS");
+      const existing = await tx`SELECT id FROM users WHERE LOWER(username)=LOWER(${invite.username}) LIMIT 1`;
+      if (existing.length) throw new Error("USERNAME_EXISTS");
       const counts = await tx`SELECT COUNT(*)::int AS count FROM users WHERE is_active=TRUE`;
       if (Number(counts[0].count) >= 5) throw new Error("TEAM_LIMIT");
       const hash = await bcrypt.hash(password, 12);
       const users = await tx`
-        INSERT INTO users (email, name, password_hash, role, can_upload)
-        VALUES (${invite.email}, ${invite.name}, ${hash}, ${invite.role}, ${invite.can_upload})
-        RETURNING id, email, name, role, can_upload
+        INSERT INTO users (username, name, password_hash, role, can_upload)
+        VALUES (${invite.username}, ${invite.name}, ${hash}, ${invite.role}, ${invite.can_upload})
+        RETURNING id, username, name, role, can_upload
       `;
-      const user = users[0];
+      const account = users[0];
       await tx`
         INSERT INTO subject_memberships (subject_id, user_id, can_view, can_upload, can_edit, can_delete)
-        SELECT id, ${user.id}, TRUE, (${user.role}='editor' AND ${user.can_upload}), (${user.role}='editor'), FALSE
+        SELECT id, ${account.id}, TRUE, (${account.role}='editor' AND ${account.can_upload}), (${account.role}='editor'), FALSE
         FROM subjects ON CONFLICT (subject_id, user_id) DO NOTHING
       `;
       await tx`UPDATE invitations SET accepted_at=NOW() WHERE id=${invite.id}`;
-      return user;
+      return account;
     });
     await createSession(created.id);
     await audit(created.id, "invitation_accepted", "user", created.id);
     return NextResponse.json({ user: created });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    const status = message === "INVITE_INVALID" ? 400 : message === "EMAIL_EXISTS" || message === "TEAM_LIMIT" ? 409 : 500;
-    const text = message === "INVITE_INVALID" ? "This invitation is invalid, expired, or already used." : message === "EMAIL_EXISTS" ? "An account already exists for this email." : message === "TEAM_LIMIT" ? "The workspace already has five users." : "Could not accept invitation.";
+    const status = message === "INVITE_INVALID" ? 400 : message === "USERNAME_EXISTS" || message === "TEAM_LIMIT" ? 409 : 500;
+    const text = message === "INVITE_INVALID" ? "This invitation is invalid, expired, or already used." : message === "USERNAME_EXISTS" ? "This username is already in use." : message === "TEAM_LIMIT" ? "The workspace already has five users." : "Could not accept invitation.";
     return NextResponse.json({ error: text }, { status });
   }
 }
