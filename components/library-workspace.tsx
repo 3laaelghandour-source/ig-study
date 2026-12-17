@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Archive, ArrowUpRight, AudioLines, BookOpen, ChevronRight, File, FileImage, FileText,
   Folder, FolderOpen, FolderPlus, Layers3, Pencil, Plus, RefreshCw,
-  Trash2, UploadCloud, Video, X
+  Star, Trash2, UploadCloud, Video, X
 } from "lucide-react";
 
 type Level = { id: string; name: string; sort_order: number; term_count?: number };
@@ -18,6 +18,8 @@ type FileItem = {
   content_type: string; size_bytes: string | number; created_at: string;
   term_id?: string | null; term_name?: string | null; level_id?: string | null; level_name?: string | null;
   folder_id?: string | null; folder_name?: string | null; folder_path?: string | null;
+  academic_type?: string; sha256?: string | null; duplicate_count?: number; is_favorite?: boolean;
+  description?: string; tags?: string[];
 };
 type FolderItem = {
   id: string; subject_id: string; parent_id: string | null; name: string;
@@ -35,12 +37,17 @@ type Props = {
   selectedTerm: string;
   selectedSubject: string;
   fileKind: string;
+  academicKind: string;
+  favoritesOnly: boolean;
   canManage: boolean;
   canUpload: boolean;
   onLevelChange: (id: string) => void;
   onTermChange: (id: string) => void;
   onSubjectChange: (id: string) => void;
   onFileKindChange: (kind: string) => void;
+  onAcademicKindChange: (kind: string) => void;
+  onToggleFavorite: (id: string, isFavorite: boolean) => void;
+  onAcademicTypeChange: (id: string, academicType: string) => void;
   onUpload: (folderId?: string | null, folderLabel?: string) => void;
   onRefresh: () => Promise<void>;
   onOpenFile: (file: FileItem) => void;
@@ -98,8 +105,9 @@ function folderDisplayName(folderId: string, folders: FolderItem[]) {
 export default function LibraryWorkspace(props: Props) {
   const {
     language, t, levels, terms, subjects, files, selectedLevel, selectedTerm,
-    selectedSubject, fileKind, canManage, canUpload, onLevelChange, onTermChange,
-    onSubjectChange, onFileKindChange, onUpload, onRefresh, onOpenFile, onDeleteFile
+    selectedSubject, fileKind, academicKind, favoritesOnly, canManage, canUpload, onLevelChange, onTermChange,
+    onSubjectChange, onFileKindChange, onAcademicKindChange, onToggleFavorite, onAcademicTypeChange,
+    onUpload, onRefresh, onOpenFile, onDeleteFile
   } = props;
 
   const [manageLevelId, setManageLevelId] = useState("");
@@ -123,6 +131,11 @@ export default function LibraryWorkspace(props: Props) {
   const [renamingFolderId, setRenamingFolderId] = useState("");
   const [renameDraft, setRenameDraft] = useState("");
   const [movingFileId, setMovingFileId] = useState("");
+  const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
+  const [bulkFolderId, setBulkFolderId] = useState("");
+  const [bulkAcademicType, setBulkAcademicType] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
 
   const termsForLevel = useMemo(
     () => terms.filter(term => term.level_id === manageLevelId),
@@ -172,8 +185,8 @@ export default function LibraryWorkspace(props: Props) {
     [folders, activeFolderId]
   );
   const filesInFolder = useMemo(
-    () => selectedSubject ? files.filter(file => (file.folder_id || null) === activeFolderId) : files,
-    [files, selectedSubject, activeFolderId]
+    () => favoritesOnly ? files : selectedSubject ? files.filter(file => (file.folder_id || null) === activeFolderId) : files,
+    [files, selectedSubject, activeFolderId, favoritesOnly]
   );
   const categoryTabs = [
     { value: "all", label: t("All", "الكل"), count: filesInFolder.length },
@@ -185,24 +198,34 @@ export default function LibraryWorkspace(props: Props) {
     { value: "archives", label: t("Archives", "مضغوطات"), count: filesInFolder.filter(file => fileCategory(file) === "archives").length },
     { value: "other", label: t("Other", "أخرى"), count: filesInFolder.filter(file => fileCategory(file) === "other").length }
   ].filter(tab => tab.value === "all" || tab.count > 0);
-  const visibleFileSet = useMemo(
+  const baseFileSet = useMemo(
     () => fileKind === "all" ? filesInFolder : filesInFolder.filter(file => fileCategory(file) === fileKind),
     [filesInFolder, fileKind]
   );
-  const duplicateNameCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    files.forEach(file => {
-      const key = file.file_name.trim().normalize("NFKC").toLocaleLowerCase();
-      counts.set(key, (counts.get(key) || 0) + 1);
-    });
-    return counts;
-  }, [files]);
+  const academicOptions = [
+    { value: "lecture", label: t("Lectures", "محاضرات") },
+    { value: "summary", label: t("Summaries", "ملخصات") },
+    { value: "section", label: t("Practical / Sections", "عملي وسكاشن") },
+    { value: "exam", label: t("Exams", "امتحانات") },
+    { value: "assignment", label: t("Assignments", "تكليفات") },
+    { value: "reference", label: t("References", "مراجع") },
+    { value: "other", label: t("Other", "أخرى") }
+  ];
+  const academicTabs = [
+    { value: "all", label: t("All study content", "كل المحتوى"), count: baseFileSet.length },
+    ...academicOptions.map(option => ({ ...option, count: baseFileSet.filter(file => (file.academic_type || "other") === option.value).length }))
+  ].filter(tab => tab.value === "all" || tab.count > 0);
+  const visibleFileSet = useMemo(
+    () => academicKind === "all" ? baseFileSet : baseFileSet.filter(file => (file.academic_type || "other") === academicKind),
+    [baseFileSet, academicKind]
+  );
 
   useEffect(() => {
-    if (fileKind !== "all" && !filesInFolder.some(file => fileCategory(file) === fileKind)) {
-      onFileKindChange("all");
-    }
-  }, [fileKind, filesInFolder, onFileKindChange]);
+    if (fileKind !== "all" && !filesInFolder.some(file => fileCategory(file) === fileKind)) onFileKindChange("all");
+    if (academicKind !== "all" && !baseFileSet.some(file => (file.academic_type || "other") === academicKind)) onAcademicKindChange("all");
+  }, [fileKind, filesInFolder, onFileKindChange, academicKind, baseFileSet, onAcademicKindChange]);
+
+  useEffect(() => { setSelectedFileIds([]); setBulkFolderId(""); setBulkAcademicType(""); }, [selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly]);
   const pageSize = 40;
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(visibleFileSet.length / pageSize));
@@ -297,6 +320,47 @@ export default function LibraryWorkspace(props: Props) {
     } catch (error) {
       setFolderError(error instanceof Error ? error.message : "Could not move file.");
     } finally { setMovingFileId(""); }
+  }
+
+  async function bulkOrganize() {
+    if (!selectedSubject || !selectedFileIds.length) return;
+    if (selectedFileIds.length > 100) {
+      setFolderError(t("Select up to 100 files at a time.", "حدد 100 ملف كحد أقصى في المرة الواحدة."));
+      return;
+    }
+    setBulkBusy(true);
+    setFolderError("");
+    try {
+      const body: Record<string, unknown> = { subjectId: selectedSubject, fileIds: selectedFileIds };
+      if (bulkFolderId !== "__keep__") body.folderId = bulkFolderId || null;
+      if (bulkAcademicType) body.academicType = bulkAcademicType;
+      const response = await fetch("/api/files", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not organize selected files.");
+      setSelectedFileIds([]);
+      setBulkFolderId("");
+      setBulkAcademicType("");
+      await Promise.all([refreshFolders(), onRefresh()]);
+    } catch (error) {
+      setFolderError(error instanceof Error ? error.message : "Could not organize selected files.");
+    } finally { setBulkBusy(false); }
+  }
+
+  function toggleSelectedFile(fileId: string, checked: boolean) {
+    setSelectedFileIds(current => checked
+      ? current.length >= 100 || current.includes(fileId) ? current : [...current, fileId]
+      : current.filter(id => id !== fileId));
+  }
+
+  function preview(file: FileItem) {
+    const type = (file.content_type || "").toLowerCase();
+    if (type === "application/pdf" || type.startsWith("image/") || type.startsWith("audio/") || type.startsWith("video/")) {
+      setPreviewFile(file);
+    } else {
+      onOpenFile(file);
+    }
   }
 
   function uploadToCurrentFolder() {
@@ -403,8 +467,8 @@ export default function LibraryWorkspace(props: Props) {
     <div className="page-heading">
       <div>
         <div className="eyebrow">{t("The collection", "المكتبة الأكاديمية")}</div>
-        <h1 className="page-title">{t("My Library", "مكتبتي")}</h1>
-        <p className="page-description">{t("Everything in one library, organized by level, semester, and subject.", "كل ملفاتك في مكتبة واحدة، مرتبة حسب المستوى والفصل الدراسي والمادة.")}</p>
+        <h1 className="page-title">{favoritesOnly ? t("Favorites", "المفضلة") : t("My Library", "مكتبتي")}</h1>
+        <p className="page-description">{favoritesOnly ? t("Your saved study files, all in one place.", "الملفات الدراسية التي حفظتها في مكان واحد.") : t("Everything in one library, organized by level, semester, and subject.", "كل ملفاتك في مكتبة واحدة، مرتبة حسب المستوى والفصل الدراسي والمادة.")}</p>
       </div>
       <div className="library-heading-actions">
         <button className="secondary-btn" type="button" onClick={() => void onRefresh()}><RefreshCw size={14}/>{t("Refresh", "تحديث")}</button>
@@ -444,11 +508,16 @@ export default function LibraryWorkspace(props: Props) {
         </label>
 
       </div>
-      <div className="file-category-tabs" aria-label={t("Filter file type", "تصفية نوع الملف")}>
+      <div className="library-filter-group"><span className="library-filter-label">{t("File format", "نوع الملف")}</span><div className="file-category-tabs" aria-label={t("Filter file type", "تصفية نوع الملف")}>
         {categoryTabs.map(tab => <button key={tab.value} type="button" className={fileKind === tab.value ? "active" : ""} onClick={() => onFileKindChange(tab.value)}>
           <span>{tab.label}</span><small>{tab.count}</small>
         </button>)}
-      </div>
+      </div></div>
+      <div className="library-filter-group"><span className="library-filter-label">{t("Study content", "نوع المحتوى الدراسي")}</span><div className="file-category-tabs academic-category-tabs" aria-label={t("Filter study content", "تصفية المحتوى الدراسي")}>
+        {academicTabs.map(tab => <button key={tab.value} type="button" className={academicKind === tab.value ? "active" : ""} onClick={() => onAcademicKindChange(tab.value)}>
+          <span>{tab.label}</span><small>{tab.count}</small>
+        </button>)}
+      </div></div>
       <div className="library-filter-footer">
         <div className="library-path">
           <BookOpen size={13}/>
@@ -513,7 +582,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>
     </details>}
 
-    {selectedSubject && <section className="subject-folders panel">
+    {selectedSubject && !favoritesOnly && <section className="subject-folders panel">
       <div className="subject-folders-head">
         <div>
           <b><Folder size={15}/> {t("Folders inside this subject", "تقسيمات داخل المادة")}</b>
@@ -552,10 +621,10 @@ export default function LibraryWorkspace(props: Props) {
     </section>}
 
     <div className="library-results-heading">
-      <div><b>{t("Library contents", "محتويات المكتبة")}</b><span>{selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
+      <div><b>{favoritesOnly ? t("Saved files", "الملفات المحفوظة") : t("Library contents", "محتويات المكتبة")}</b><span>{favoritesOnly ? t("Personal favorites", "مفضلاتك الشخصية") : selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
       <span className="pill">{visibleFileSet.length} {t("items", "عنصر")}</span>
     </div>
-    {canUpload && <div className="library-upload-bar">
+    {canUpload && !favoritesOnly && <div className="library-upload-bar">
       <div className="library-upload-copy">
         <span className="library-upload-icon"><UploadCloud size={18}/></span>
         <div><b>{t("Add study files", "إضافة ملفات دراسية")}</b><small>{t("Choose multiple files and keep them in the right place.", "حدد أكثر من ملف واحفظهم في المكان الصحيح.")}</small></div>
@@ -571,16 +640,29 @@ export default function LibraryWorkspace(props: Props) {
       </button>
     </div>}
     <section className="panel library-results">
+      {canManage && selectedSubject && !favoritesOnly && <div className="bulk-actions">
+        <label className="bulk-select-all"><input type="checkbox" checked={visibleFileSet.length > 0 && selectedFileIds.length === Math.min(100, visibleFileSet.length)} onChange={event => setSelectedFileIds(event.target.checked ? visibleFileSet.slice(0, 100).map(file => file.id) : [])}/><span>{t("Select files", "تحديد الملفات")}</span></label>
+        {selectedFileIds.length > 0 && <>
+          <span className="bulk-selected-count">{selectedFileIds.length} / 100</span>
+          <select className="filter-select bulk-select" value={bulkFolderId} onChange={event => setBulkFolderId(event.target.value)}><option value="__keep__">{t("Keep current folder", "الاحتفاظ بالمجلد الحالي")}</option><option value="">{t("Main folder", "المجلد الرئيسي")}</option>{folders.map(folder => <option key={folder.id} value={folder.id}>{folderDisplayName(folder.id, folders)}</option>)}</select>
+          <select className="filter-select bulk-select" value={bulkAcademicType} onChange={event => setBulkAcademicType(event.target.value)}><option value="">{t("Keep content type", "الاحتفاظ بنوع المحتوى")}</option>{academicOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+          <button className="primary-btn" type="button" disabled={bulkBusy || (bulkFolderId === "__keep__" && !bulkAcademicType)} onClick={() => void bulkOrganize()}>{bulkBusy ? t("Applying…", "جارٍ التطبيق…") : t("Apply", "تطبيق")}</button>
+          <button className="text-link" type="button" onClick={() => setSelectedFileIds([])}>{t("Clear", "إلغاء التحديد")}</button>
+        </>}
+      </div>}
       {visibleFileSet.length ? <div className="file-list">{visibleFiles.map(file => {
-        const duplicateCount = duplicateNameCounts.get(file.file_name.trim().normalize("NFKC").toLocaleLowerCase()) || 0;
-        return <div className="file-row" key={file.id}>
+        const duplicateCount = Number(file.duplicate_count || 0);
+        return <div className={"file-row "+(selectedFileIds.includes(file.id) ? "selected" : "")} key={file.id}>
+        {canManage && selectedSubject && !favoritesOnly && <input className="file-select-checkbox" type="checkbox" checked={selectedFileIds.includes(file.id)} onChange={event => toggleSelectedFile(file.id, event.target.checked)} aria-label={t("Select file", "تحديد الملف")}/>}
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
-          <div className="file-name">{file.file_name}{duplicateCount > 1 && <span className="file-duplicate-label">{t("Same name ×", "اسم مكرر ×")}{duplicateCount}</span>}</div>
-          <div className="file-meta">{[file.level_name, file.term_name, file.subject_name, (!selectedSubject || duplicateCount > 1) ? (file.folder_path || file.folder_name) : null, formatBytes(file.size_bytes), relativeDate(file.created_at, language)].filter(Boolean).join(" · ")}</div>
+          <div className="file-name">{file.file_name}{duplicateCount > 1 && <span className="file-duplicate-label">{t("Exact copy ×", "نسخة مطابقة ×")}{duplicateCount}</span>}</div>
+          <div className="file-meta">{[academicOptions.find(option => option.value === (file.academic_type || "other"))?.label, file.level_name, file.term_name, file.subject_name, (!selectedSubject || duplicateCount > 1 || favoritesOnly) ? (file.folder_path || file.folder_name) : null, formatBytes(file.size_bytes), relativeDate(file.created_at, language)].filter(Boolean).join(" · ")}</div>
         </div>
-        <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onOpenFile(file)} title={t("Open file", "فتح الملف")}><ArrowUpRight size={14}/></button>
-        {canManage && selectedSubject && <select className="filter-select file-move-select" aria-label={t("Move file to folder", "نقل الملف إلى تقسيم")} title={t("Move file to folder", "نقل الملف إلى تقسيم")} value={file.folder_id || ""} disabled={movingFileId === file.id} onChange={event => void moveFile(file.id, event.target.value)}>
+        {canManage && <select className="filter-select file-academic-select" aria-label={t("Study content type", "نوع المحتوى الدراسي")} value={file.academic_type || "other"} onChange={event => onAcademicTypeChange(file.id, event.target.value)}>{academicOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}
+        <button className="icon-btn favorite-file-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => onToggleFavorite(file.id, !!file.is_favorite)} title={file.is_favorite ? t("Remove favorite", "إزالة من المفضلة") : t("Add favorite", "إضافة للمفضلة")}><Star size={14} fill={file.is_favorite ? "currentColor" : "none"}/></button>
+        <button className="icon-btn" type="button" style={{ width: 33, height: 33 }} onClick={() => preview(file)} title={t("Preview file", "معاينة الملف")}><ArrowUpRight size={14}/></button>
+        {canManage && selectedSubject && !favoritesOnly && <select className="filter-select file-move-select" aria-label={t("Move file to folder", "نقل الملف إلى تقسيم")} title={t("Move file to folder", "نقل الملف إلى تقسيم")} value={file.folder_id || ""} disabled={movingFileId === file.id} onChange={event => void moveFile(file.id, event.target.value)}>
           <option value="">{t("Main folder", "المجلد الرئيسي")}</option>
           {folders.map(folder => <option key={folder.id} value={folder.id}>{folderDisplayName(folder.id, folders)}</option>)}
         </select>}
@@ -588,7 +670,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>})}</div> : <div className="library-empty">
         <div className="empty-icon"><FolderOpen size={20}/></div>
         <b>{t("No files in this section yet", "مفيش ملفات في التقسيم ده لسه")}</b>
-        <p>{t("Choose another file type, or use the upload area above to add material to this section.", "جرّب نوع ملفات تاني، أو استخدم منطقة الرفع الموجودة فوق لإضافة ملفات هنا.")}</p>
+        <p>{favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : t("Choose another filter or upload new material into this section.", "جرّب تصفية أخرى أو ارفع ملفات جديدة إلى هذا القسم.")}</p>
       </div>}
       {visibleFileSet.length > pageSize && <div className="library-pagination">
         <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleFileSet.length)} {t("of", "من")} {visibleFileSet.length}</span>
@@ -599,5 +681,16 @@ export default function LibraryWorkspace(props: Props) {
         </div>
       </div>}
     </section>
+    {previewFile && <div className="preview-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setPreviewFile(null); }}>
+      <section className="preview-dialog" role="dialog" aria-modal="true" aria-label={t("File preview", "معاينة الملف")}>
+        <header className="preview-head"><div><b>{previewFile.file_name}</b><small>{formatBytes(previewFile.size_bytes)} · {previewFile.content_type}</small></div><div className="preview-actions"><button className="secondary-btn" type="button" onClick={() => onOpenFile(previewFile)}>{t("Open separately", "فتح منفصلًا")}</button><button className="icon-btn" type="button" onClick={() => setPreviewFile(null)} aria-label={t("Close preview", "إغلاق المعاينة")}><X size={15}/></button></div></header>
+        <div className="preview-stage">
+          {previewFile.content_type.startsWith("image/") ? <img src={"/api/files/stream?pathname="+encodeURIComponent(previewFile.pathname)} alt={previewFile.file_name}/> :
+           previewFile.content_type.startsWith("video/") ? <video controls playsInline preload="metadata" src={"/api/files/stream?pathname="+encodeURIComponent(previewFile.pathname)}/> :
+           previewFile.content_type.startsWith("audio/") ? <audio controls preload="metadata" src={"/api/files/stream?pathname="+encodeURIComponent(previewFile.pathname)}/> :
+           <iframe title={previewFile.file_name} src={"/api/files/stream?pathname="+encodeURIComponent(previewFile.pathname)}/>}
+        </div>
+      </section>
+    </div>}
   </div>;
 }
