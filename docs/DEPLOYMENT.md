@@ -1,6 +1,6 @@
 # iG Study — Vercel deployment
 
-## 1. Import the repository
+## Interface language\nArabic is the default on first visit. The language switch in the login, setup, invitation, and workspace screens changes between Arabic (RTL) and English (LTR), and saves the selection in the browser.\n\n## 1. Import the repository
 - In Vercel, choose **Add New → Project**.
 - Import `3laaelghandour-source/ig-study`.
 - Keep the repository **Private**.
@@ -34,7 +34,7 @@ Run `db/schema.sql` and then `db/migrations/001_username_password.sql` in the Ne
 - Enter the exact `BOOTSTRAP_SECRET`, your chosen username, and a strong password (at least 12 characters).
 - Usernames must be 3–24 characters using letters, numbers, dot, underscore, or hyphen.
 - The endpoint only works while the users table is empty.
-- After the owner is created, remove `BOOTSTRAP_SECRET` from Vercel and redeploy.
+- The API checks the users table inside a database transaction; only the first account can become owner. Once created, setup returns `409` and cannot be used again.\n- Remove `BOOTSTRAP_SECRET` from Vercel after the owner is created and redeploy. The owner account remains usable; no public self-registration is enabled.
 
 ## 7. Invite the team
 Sign in as owner → Members → create an invitation by choosing a unique username. The invited person sets their password using the single-use invitation link. Assign Editor/Viewer and upload rights deliberately. Invitations expire after 72 hours.
