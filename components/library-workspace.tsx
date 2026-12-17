@@ -93,6 +93,19 @@ export default function LibraryWorkspace(props: Props) {
     [subjects, subjectTermId]
   );
 
+  const pageSize = 40;
+  const [page, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil(files.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleFiles = useMemo(
+    () => files.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [files, currentPage]
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [files]);
+
   useEffect(() => {
     setLevelDraft(levels.find(level => level.id === manageLevelId)?.name || "");
   }, [manageLevelId, levels]);
@@ -259,7 +272,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>
     </section>
 
-    {canManage && <details className="library-manager" open>
+    {canManage && <details className="library-manager">
       <summary>
         <div className="library-section-icon"><Pencil size={16}/></div>
         <div className="library-manager-summary">
@@ -345,7 +358,7 @@ export default function LibraryWorkspace(props: Props) {
       <span className="pill">{files.length} {t("items", "عنصر")}</span>
     </div>
     <section className="panel library-results">
-      {files.length ? <div className="file-list">{files.map(file => <div className="file-row" key={file.id}>
+      {files.length ? <div className="file-list">{visibleFiles.map(file => <div className="file-row" key={file.id}>
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
           <div className="file-name">{file.file_name}</div>
@@ -358,6 +371,14 @@ export default function LibraryWorkspace(props: Props) {
         <b>{t("No files match these filters yet", "لا توجد ملفات مطابقة للتصفية الحالية")}</b>
         <p>{t("Upload multiple documents, images, audio recordings, or videos here. They will be grouped automatically by level, semester, and subject.", "ارفع عدة مستندات أو صور أو تسجيلات صوتية أو فيديوهات من هنا، وسيتم تنظيمها تلقائيًا حسب المستوى والفصل والمادة.")}</p>
         {canUpload && <button className="primary-btn" type="button" onClick={onUpload}><UploadCloud size={14}/>{t("Upload the first files", "ارفع أول الملفات")}</button>}
+      </div>}
+      {files.length > pageSize && <div className="library-pagination">
+        <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, files.length)} {t("of", "من")} {files.length}</span>
+        <div>
+          <button className="secondary-btn" type="button" disabled={currentPage <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>{t("Previous", "السابق")}</button>
+          <span>{currentPage} / {pageCount}</span>
+          <button className="secondary-btn" type="button" disabled={currentPage >= pageCount} onClick={() => setPage(value => Math.min(pageCount, value + 1))}>{t("Next", "التالي")}</button>
+        </div>
       </div>}
     </section>
   </div>;
