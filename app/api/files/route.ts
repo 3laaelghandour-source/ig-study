@@ -17,7 +17,10 @@ export async function GET(request: Request) {
             SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
             FROM folders child JOIN folder_paths parent ON parent.id=child.parent_id
           )
-          SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path, s.term_id,
+          SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
+            EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
+            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE) ELSE 0 END AS duplicate_count,
+            s.term_id,
             t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
           FROM files f JOIN subjects s ON s.id=f.subject_id
           LEFT JOIN folders fo ON fo.id=f.folder_id
@@ -35,7 +38,10 @@ export async function GET(request: Request) {
           SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
           FROM folders child JOIN folder_paths parent ON parent.id=child.parent_id
         )
-        SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path, s.term_id,
+        SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
+            EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
+            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE) ELSE 0 END AS duplicate_count,
+            s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
         LEFT JOIN folders fo ON fo.id=f.folder_id
@@ -51,7 +57,10 @@ export async function GET(request: Request) {
           SELECT child.id, child.subject_id, child.parent_id, parent.path || ' / ' || child.name
           FROM folders child JOIN folder_paths parent ON parent.id=child.parent_id
         )
-        SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path, s.term_id,
+        SELECT f.*, s.name AS subject_name, fo.name AS folder_name, fp.path AS folder_path,
+            EXISTS (SELECT 1 FROM favorites fav WHERE fav.user_id=${user.id} AND fav.item_type='file' AND fav.item_id=f.id) AS is_favorite,
+            CASE WHEN f.sha256 IS NOT NULL THEN (SELECT COUNT(*)::int FROM files dup WHERE dup.sha256=f.sha256 AND dup.is_deleted=FALSE) ELSE 0 END AS duplicate_count,
+            s.term_id,
           t.name AS term_name, t.level_id, l.name AS level_name, u.name AS uploader_name
         FROM files f JOIN subjects s ON s.id=f.subject_id
         JOIN subject_memberships m ON m.subject_id=f.subject_id
@@ -73,23 +82,45 @@ export async function PATCH(request: Request) {
   try {
     const user = await requireUser();
     const body = await request.json();
-    const id = typeof body?.id === "string" ? body.id : "";
     const subjectId = typeof body?.subjectId === "string" ? body.subjectId : "";
+    const rawIds = Array.isArray(body?.fileIds)
+      ? body.fileIds.filter((value: unknown): value is string => typeof value === "string")
+      : typeof body?.id === "string" ? [body.id] : [];
+    const ids = [...new Set(rawIds)].slice(0, 100);
+    const hasFolderChange = Object.prototype.hasOwnProperty.call(body || {}, "folderId");
     const folderId = typeof body?.folderId === "string" && body.folderId ? body.folderId : null;
-    if (!id || !subjectId) return NextResponse.json({ error: "File and subject are required." }, { status: 400 });
+    const academicType = typeof body?.academicType === "string" ? body.academicType : null;
+    const validAcademicTypes = ["lecture", "summary", "section", "exam", "assignment", "reference", "other"];
+
+    if (!subjectId || !ids.length) return NextResponse.json({ error: "File and subject are required." }, { status: 400 });
+    if (rawIds.length > 100) return NextResponse.json({ error: "Organize up to 100 files at a time." }, { status: 400 });
+    if (!hasFolderChange && !academicType) return NextResponse.json({ error: "Choose an organization change." }, { status: 400 });
+    if (academicType && !validAcademicTypes.includes(academicType)) return NextResponse.json({ error: "Choose a valid study content type." }, { status: 400 });
     if (!(await hasSubjectAccess(user, subjectId, "edit"))) return NextResponse.json({ error: "You cannot organize files in this subject." }, { status: 403 });
-    const found = await db()`SELECT id, subject_id FROM files WHERE id=${id} AND is_deleted=FALSE LIMIT 1`;
-    if (!found.length || found[0].subject_id !== subjectId) return NextResponse.json({ error: "File not found in this subject." }, { status: 404 });
-    if (folderId) {
+
+    const idArray = db().array(ids, "uuid");
+    const found = await db()`SELECT id FROM files WHERE id=ANY(${idArray}) AND subject_id=${subjectId} AND is_deleted=FALSE`;
+    if (found.length !== ids.length) return NextResponse.json({ error: "One or more files were not found in this subject." }, { status: 404 });
+
+    if (hasFolderChange && folderId) {
       const folder = await db()`SELECT id FROM folders WHERE id=${folderId} AND subject_id=${subjectId} LIMIT 1`;
       if (!folder.length) return NextResponse.json({ error: "Choose a folder inside this subject." }, { status: 400 });
     }
-    const rows = await db()`UPDATE files SET folder_id=${folderId} WHERE id=${id} RETURNING id, folder_id`;
-    await audit(user.id, "file_moved", "file", id, { folderId });
-    return NextResponse.json({ file: rows[0] });
+
+    if (hasFolderChange) {
+      await db()`UPDATE files SET folder_id=${folderId} WHERE id=ANY(${idArray}) AND subject_id=${subjectId}`;
+    }
+    if (academicType) {
+      await db()`UPDATE files SET academic_type=${academicType} WHERE id=ANY(${idArray}) AND subject_id=${subjectId}`;
+    }
+
+    await audit(user.id, ids.length > 1 ? "files_organized" : "file_organized", "file", ids[0], {
+      fileIds: ids, folderId: hasFolderChange ? folderId : undefined, academicType: academicType || undefined
+    });
+    return NextResponse.json({ ok: true, fileIds: ids, folderId: hasFolderChange ? folderId : undefined, academicType: academicType || undefined });
   } catch (error) {
     const unauthorized = error instanceof Error && error.message === "UNAUTHORIZED";
-    return NextResponse.json({ error: "Could not move file." }, { status: unauthorized ? 401 : 500 });
+    return NextResponse.json({ error: "Could not organize files." }, { status: unauthorized ? 401 : 500 });
   }
 }
 
