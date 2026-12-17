@@ -79,6 +79,7 @@ export default function LibraryWorkspace(props: Props) {
   const [subjectDescription, setSubjectDescription] = useState("");
   const [subjectTermId, setSubjectTermId] = useState("");
   const [managerBusy, setManagerBusy] = useState(false);
+  const [managerMode, setManagerMode] = useState<"level" | "term" | "subject">("level");
   const [managerError, setManagerError] = useState("");
   const [managerSuccess, setManagerSuccess] = useState("");
 
@@ -276,80 +277,50 @@ export default function LibraryWorkspace(props: Props) {
       <summary>
         <div className="library-section-icon"><Pencil size={16}/></div>
         <div className="library-manager-summary">
-          <b>{t("Manage library structure", "إدارة هيكل المكتبة")}</b>
-          <span>{t("Create and organize levels, semesters, and subjects from this one place.", "أنشئ ونظّم المستويات والفصول والمواد من مكان واحد.")}</span>
+          <b>{t("Organize library", "تنظيم المكتبة")}</b>
+          <span>{t("Manage your levels, semesters, and subjects in one simple place.", "تحكم في المستويات والفصول والمواد من مكان واحد.")}</span>
         </div>
-        <span className="pill">{levels.length} {t("levels", "مستويات")} · {terms.length} {t("semesters", "فصول")} · {subjects.length} {t("subjects", "مواد")}</span>
+        <span className="pill">{levels.length} · {terms.length} · {subjects.length}</span>
       </summary>
       <div className="library-manager-body">
+        <div className="manager-modebar" role="tablist" aria-label={t("Library organization", "تنظيم المكتبة")}>
+          <button type="button" role="tab" aria-selected={managerMode === "level"} className={managerMode === "level" ? "active" : ""} onClick={() => setManagerMode("level")}>{t("Levels", "المستويات")}</button>
+          <button type="button" role="tab" aria-selected={managerMode === "term"} className={managerMode === "term" ? "active" : ""} onClick={() => setManagerMode("term")}>{t("Semesters", "الفصول")}</button>
+          <button type="button" role="tab" aria-selected={managerMode === "subject"} className={managerMode === "subject" ? "active" : ""} onClick={() => setManagerMode("subject")}>{t("Subjects", "المواد")}</button>
+        </div>
+
         {managerError && <div className="inline-error">{managerError}</div>}
         {managerSuccess && <div className="inline-success">{managerSuccess}</div>}
-        <div className="library-manager-grid">
-          <section className="library-manager-card">
-            <div className="library-step"><span>01</span><div><b>{t("Study levels", "المستويات الدراسية")}</b><small>{t("Add your academic year or level.", "أضف السنة أو المستوى الدراسي.")}</small></div></div>
-            <label className="field-label">{t("Existing level", "مستوى موجود")}</label>
-            <select className="filter-select" value={manageLevelId} onChange={event => { setManageLevelId(event.target.value); setManageTermId(""); setManageSubjectId(""); }}>
-              <option value="">{t("Create a new level", "إنشاء مستوى جديد")}</option>
-              {levels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}
-            </select>
-            <label className="field-label">{t("Level name", "اسم المستوى")}</label>
-            <input className="field-input" value={levelDraft} onChange={event => setLevelDraft(event.target.value)} placeholder={t("e.g. First year", "مثال: المستوى الأول")} maxLength={80}/>
-            <div className="library-manager-actions">
-              <button className="primary-btn" type="button" disabled={managerBusy || !levelDraft.trim()} onClick={() => void saveLevel()}><Plus size={13}/>{manageLevelId ? t("Save changes", "حفظ التعديل") : t("Add level", "إضافة مستوى")}</button>
-              {manageLevelId && <button className="danger-btn" type="button" disabled={managerBusy} onClick={() => void deleteLevel()}><Trash2 size={13}/></button>}
-            </div>
-            <div className="library-manager-hint">{t("A level can be removed only after its semesters are removed.", "لا يمكن حذف المستوى قبل حذف الفصول التابعة له.")}</div>
-          </section>
 
-          <section className="library-manager-card">
-            <div className="library-step"><span>02</span><div><b>{t("Semesters", "الفصول الدراسية")}</b><small>{t("Each semester belongs to one level.", "كل فصل دراسي يتبع مستوى واحدًا.")}</small></div></div>
-            <label className="field-label">{t("Parent level", "المستوى التابع له")}</label>
-            <select className="filter-select" value={manageLevelId} onChange={event => { setManageLevelId(event.target.value); setManageTermId(""); setManageSubjectId(""); }}>
-              <option value="">{t("Select a level", "اختر المستوى")}</option>
-              {levels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}
-            </select>
-            <label className="field-label">{t("Existing semester", "فصل موجود")}</label>
-            <select className="filter-select" value={manageTermId} onChange={event => setManageTermId(event.target.value)} disabled={!manageLevelId}>
-              <option value="">{t("Create a new semester", "إنشاء فصل جديد")}</option>
-              {termsForLevel.map(term => <option key={term.id} value={term.id}>{term.name}</option>)}
-            </select>
-            <label className="field-label">{t("Semester name", "اسم الفصل الدراسي")}</label>
-            <input className="field-input" value={termDraft} onChange={event => setTermDraft(event.target.value)} placeholder={t("e.g. First semester", "مثال: الفصل الدراسي الأول")} maxLength={80} disabled={!manageLevelId}/>
-            <div className="library-manager-actions">
-              <button className="primary-btn" type="button" disabled={managerBusy || !manageLevelId || !termDraft.trim()} onClick={() => void saveTerm()}><Plus size={13}/>{manageTermId ? t("Save changes", "حفظ التعديل") : t("Add semester", "إضافة فصل")}</button>
-              {manageTermId && <button className="danger-btn" type="button" disabled={managerBusy} onClick={() => void deleteTerm()}><Trash2 size={13}/></button>}
-            </div>
-            <div className="library-manager-hint">{t("A semester cannot be removed while subjects are assigned to it.", "لا يمكن حذف الفصل الدراسي طالما توجد مواد مرتبطة به.")}</div>
-          </section>
+        {managerMode === "level" && <section className="manager-editor">
+          <div className="manager-editor-heading"><span>01</span><div><b>{t("Study levels", "المستويات الدراسية")}</b><small>{t("Add a level or select one to rename it.", "أضف مستوى جديدًا أو اختر مستوى لتعديل اسمه.")}</small></div></div>
+          <div className="manager-fields manager-fields-two">
+            <label className="library-filter-field"><span>{t("Existing level", "مستوى موجود")}</span><select className="filter-select" value={manageLevelId} onChange={event => { setManageLevelId(event.target.value); setManageTermId(""); setManageSubjectId(""); }}><option value="">{t("Create a new level", "إنشاء مستوى جديد")}</option>{levels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}</select></label>
+            <label className="library-filter-field"><span>{t("Level name", "اسم المستوى")}</span><input className="field-input" value={levelDraft} onChange={event => setLevelDraft(event.target.value)} placeholder={t("e.g. First year", "مثال: المستوى الأول")} maxLength={80}/></label>
+          </div>
+          <div className="manager-footer"><small>{t("A level can be deleted only when it has no semesters.", "يمكن حذف المستوى فقط إذا لم تكن له فصول دراسية.")}</small><div className="library-manager-actions"><button className="primary-btn" type="button" disabled={managerBusy || !levelDraft.trim()} onClick={() => void saveLevel()}><Plus size={13}/>{manageLevelId ? t("Save changes", "حفظ التعديل") : t("Add level", "إضافة مستوى")}</button>{manageLevelId && <button className="danger-btn" type="button" disabled={managerBusy} onClick={() => void deleteLevel()}><Trash2 size={13}/></button>}</div></div>
+        </section>}
 
-          <section className="library-manager-card">
-            <div className="library-step"><span>03</span><div><b>{t("Subjects", "المواد الدراسية")}</b><small>{t("Place each subject inside its semester.", "اربط كل مادة بالفصل الدراسي الخاص بها.")}</small></div></div>
-            <label className="field-label">{t("Semester", "الفصل الدراسي")}</label>
-            <select className="filter-select" value={subjectTermId} onChange={event => setSubjectTermId(event.target.value)} disabled={!terms.length}>
-              <option value="">{t("Choose a semester", "اختر الفصل الدراسي")}</option>
-              <option value="__unassigned__">{t("Unassigned subjects", "مواد غير مصنفة")}</option>
-              {terms.map(term => <option key={term.id} value={term.id}>{term.level_name} · {term.name}</option>)}
-            </select>
-            <label className="field-label">{t("Existing subject", "مادة موجودة")}</label>
-            <select className="filter-select" value={manageSubjectId} onChange={event => setManageSubjectId(event.target.value)} disabled={!subjectTermId}>
-              <option value="">{t("Create a new subject", "إنشاء مادة جديدة")}</option>
-              {manageSubjectId && !subjectsForTerm.some(subject => subject.id === manageSubjectId) && (() => {
-                const current = subjects.find(subject => subject.id === manageSubjectId);
-                return current ? <option value={current.id}>{current.name} · {t("currently elsewhere", "موجودة في تصنيف آخر")}</option> : null;
-              })()}
-              {subjectsForTerm.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
-            </select>
-            <label className="field-label">{t("Subject name", "اسم المادة")}</label>
-            <input className="field-input" value={subjectDraft} onChange={event => setSubjectDraft(event.target.value)} placeholder={t("e.g. Anatomy", "مثال: Anatomy")} maxLength={80}/>
-            <label className="field-label">{t("Description (optional)", "الوصف (اختياري)")}</label>
-            <input className="field-input" value={subjectDescription} onChange={event => setSubjectDescription(event.target.value)} placeholder={t("Short subject description", "وصف مختصر للمادة")} maxLength={300}/>
-            <div className="library-manager-actions">
-              <button className="primary-btn" type="button" disabled={managerBusy || !subjectTermId || !subjectDraft.trim()} onClick={() => void saveSubject()}><Plus size={13}/>{manageSubjectId ? t("Save changes", "حفظ التعديل") : t("Add subject", "إضافة مادة")}</button>
-              {manageSubjectId && <button className="danger-btn" type="button" disabled={managerBusy} onClick={() => void deleteSubject()}><Trash2 size={13}/></button>}
-            </div>
-            <div className="library-manager-hint">{t("Subjects with files or notes are protected from deletion.", "المواد التي تحتوي على ملفات أو ملاحظات محمية من الحذف.")}</div>
-          </section>
-        </div>
+        {managerMode === "term" && <section className="manager-editor">
+          <div className="manager-editor-heading"><span>02</span><div><b>{t("Semesters", "الفصول الدراسية")}</b><small>{t("Choose the parent level, then add or edit a semester.", "اختر المستوى أولًا ثم أضف الفصل أو عدّله.")}</small></div></div>
+          <div className="manager-fields manager-fields-three">
+            <label className="library-filter-field"><span>{t("Study level", "المستوى الدراسي")}</span><select className="filter-select" value={manageLevelId} onChange={event => { setManageLevelId(event.target.value); setManageTermId(""); }}><option value="">{t("Select a level", "اختر المستوى")}</option>{levels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}</select></label>
+            <label className="library-filter-field"><span>{t("Existing semester", "فصل موجود")}</span><select className="filter-select" value={manageTermId} onChange={event => setManageTermId(event.target.value)} disabled={!manageLevelId}><option value="">{t("Create a new semester", "إنشاء فصل جديد")}</option>{termsForLevel.map(term => <option key={term.id} value={term.id}>{term.name}</option>)}</select></label>
+            <label className="library-filter-field"><span>{t("Semester name", "اسم الفصل الدراسي")}</span><input className="field-input" value={termDraft} onChange={event => setTermDraft(event.target.value)} placeholder={t("e.g. First semester", "مثال: الفصل الدراسي الأول")} maxLength={80} disabled={!manageLevelId}/></label>
+          </div>
+          <div className="manager-footer"><small>{t("A semester can be deleted only after its subjects are moved.", "لا يمكن حذف الفصل إلا بعد نقل المواد المرتبطة به.")}</small><div className="library-manager-actions"><button className="primary-btn" type="button" disabled={managerBusy || !manageLevelId || !termDraft.trim()} onClick={() => void saveTerm()}><Plus size={13}/>{manageTermId ? t("Save changes", "حفظ التعديل") : t("Add semester", "إضافة فصل")}</button>{manageTermId && <button className="danger-btn" type="button" disabled={managerBusy} onClick={() => void deleteTerm()}><Trash2 size={13}/></button>}</div></div>
+        </section>}
+
+        {managerMode === "subject" && <section className="manager-editor">
+          <div className="manager-editor-heading"><span>03</span><div><b>{t("Subjects", "المواد الدراسية")}</b><small>{t("Assign every subject to its semester. Existing subjects can be moved without recreating them.", "اربط كل مادة بفصلها الدراسي، ويمكنك نقل مادة موجودة دون إنشائها من جديد.")}</small></div></div>
+          <div className="manager-fields manager-fields-two">
+            <label className="library-filter-field"><span>{t("Semester", "الفصل الدراسي")}</span><select className="filter-select" value={subjectTermId} onChange={event => { setSubjectTermId(event.target.value); setManageSubjectId(""); }}><option value="">{t("Choose a semester", "اختر الفصل الدراسي")}</option><option value="__unassigned__">{t("Unassigned subjects", "مواد غير مصنفة")}</option>{terms.map(term => <option key={term.id} value={term.id}>{term.level_name} · {term.name}</option>)}</select></label>
+            <label className="library-filter-field"><span>{t("Existing subject", "مادة موجودة")}</span><select className="filter-select" value={manageSubjectId} onChange={event => setManageSubjectId(event.target.value)} disabled={!subjectTermId}><option value="">{t("Create a new subject", "إنشاء مادة جديدة")}</option>{manageSubjectId && !subjectsForTerm.some(subject => subject.id === manageSubjectId) && (() => {const current = subjects.find(subject => subject.id === manageSubjectId); return current ? <option value={current.id}>{current.name} · {t("currently elsewhere", "موجودة في تصنيف آخر")}</option> : null;})()}{subjectsForTerm.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label>
+            <label className="library-filter-field"><span>{t("Subject name", "اسم المادة")}</span><input className="field-input" value={subjectDraft} onChange={event => setSubjectDraft(event.target.value)} placeholder={t("e.g. Anatomy", "مثال: Anatomy")} maxLength={80}/></label>
+            <label className="library-filter-field"><span>{t("Description (optional)", "الوصف (اختياري)")}</span><input className="field-input" value={subjectDescription} onChange={event => setSubjectDescription(event.target.value)} placeholder={t("Short subject description", "وصف مختصر للمادة")} maxLength={300}/></label>
+          </div>
+          <div className="manager-footer"><small>{t("Subjects with files or notes are protected from deletion.", "المواد التي تحتوي على ملفات أو ملاحظات محمية من الحذف.")}</small><div className="library-manager-actions"><button className="primary-btn" type="button" disabled={managerBusy || !subjectTermId || !subjectDraft.trim()} onClick={() => void saveSubject()}><Plus size={13}/>{manageSubjectId ? t("Save changes", "حفظ التعديل") : t("Add subject", "إضافة مادة")}</button>{manageSubjectId && <button className="danger-btn" type="button" disabled={managerBusy} onClick={() => void deleteSubject()}><Trash2 size={13}/></button>}</div></div>
+        </section>}
       </div>
     </details>}
 
