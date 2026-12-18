@@ -192,12 +192,7 @@ export default function LibraryWorkspace(props: Props) {
     return () => { active = false; };
   }, [selectedSubject]);
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("ig-study-library-view");
-      if (saved === "grid" || saved === "list") setViewMode(saved);
-    } catch {}
-  }, []);
+
 
   function chooseFolder(folderId: string | null) {
     setActiveFolderId(folderId);
@@ -211,7 +206,6 @@ export default function LibraryWorkspace(props: Props) {
 
   function changeViewMode(mode: "grid" | "list") {
     setViewMode(mode);
-    try { localStorage.setItem("ig-study-library-view", mode); } catch {}
   }
 
   const folderPath = useMemo(() => {
