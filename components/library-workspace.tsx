@@ -131,7 +131,6 @@ export default function LibraryWorkspace(props: Props) {
   const [managerSuccess, setManagerSuccess] = useState("");
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name" | "largest">("newest");
   const [foldersLoading, setFoldersLoading] = useState(false);
   const [folderError, setFolderError] = useState("");
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
@@ -266,17 +265,12 @@ export default function LibraryWorkspace(props: Props) {
   }, [fileKind, filesInFolder, onFileKindChange, academicKind, baseFileSet, onAcademicKindChange]);
 
   useEffect(() => { setSelectedFileIds([]); setBulkFolderId("__keep__"); setBulkAcademicType(""); }, [selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly]);
-  const orderedFileSet = useMemo(() => {
-    const copy = [...visibleFileSet];
-    copy.sort((a, b) => {
-      if (sortBy === "name") return a.file_name.localeCompare(b.file_name, language === "ar" ? "ar" : "en", { numeric: true, sensitivity: "base" });
-      if (sortBy === "largest") return Number(b.size_bytes || 0) - Number(a.size_bytes || 0);
-      const dateA = new Date(a.created_at).getTime() || 0;
-      const dateB = new Date(b.created_at).getTime() || 0;
-      return sortBy === "oldest" ? dateA - dateB : dateB - dateA;
-    });
-    return copy;
-  }, [visibleFileSet, sortBy, language]);
+  const orderedFileSet = useMemo(
+    () => [...visibleFileSet].sort((a, b) =>
+      (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0)
+    ),
+    [visibleFileSet]
+  );
   const pageSize = 30;
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(orderedFileSet.length / pageSize));
@@ -288,7 +282,7 @@ export default function LibraryWorkspace(props: Props) {
 
   useEffect(() => {
     setPage(1);
-  }, [files, selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly, recentOnly, search, sortBy]);
+  }, [files, selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly, recentOnly, search]);
 
   async function refreshFolders() {
     if (!selectedSubject) return;
@@ -734,7 +728,6 @@ export default function LibraryWorkspace(props: Props) {
       <div><b>{controlMode ? t("Manage subject files", "إدارة ملفات المادة") : favoritesOnly ? t("Saved files", "الملفات المحفوظة") : recentOnly ? t("Recently opened files", "الملفات المفتوحة مؤخرًا") : t("Library contents", "محتويات المكتبة")}</b><span>{favoritesOnly ? t("Personal favorites", "مفضلاتك الشخصية") : recentOnly ? t("Your last opened study files", "آخر ملفات فتحتها") : selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
       <div className="library-results-tools">
         <span className="pill">{orderedFileSet.length} {t("items", "عنصر")}</span>
-        <CustomSelect className="filter-select library-sort-select" ariaLabel={t("Sort files", "ترتيب الملفات")} value={sortBy} onChange={value => setSortBy(value as typeof sortBy)} options={[{value:"newest",label:t("Newest first","الأحدث أولًا")},{value:"oldest",label:t("Oldest first","الأقدم أولًا")},{value:"name",label:t("Name A–Z","الاسم أبجديًا")},{value:"largest",label:t("Largest first","الأكبر حجمًا")}]}/>
         {!controlMode && <div className="library-view-switch" role="group" aria-label={t("File layout", "طريقة عرض الملفات")}>
           <button type="button" className={viewMode==="grid"?"active":""} aria-pressed={viewMode==="grid"} title={t("Grid view","عرض شبكي")} onClick={()=>changeViewMode("grid")}><LayoutGrid size={14}/></button>
           <button type="button" className={viewMode==="list"?"active":""} aria-pressed={viewMode==="list"} title={t("List view","عرض قائمة")} onClick={()=>changeViewMode("list")}><ListIcon size={14}/></button>
