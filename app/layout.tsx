@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 import "./mobile-glass.css";
+import "./library-redesign.css";
 import { LanguageProvider } from "@/components/language-provider";
 
 export const metadata: Metadata = {
