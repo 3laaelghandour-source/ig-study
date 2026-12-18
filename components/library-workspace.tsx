@@ -599,96 +599,30 @@ export default function LibraryWorkspace(props: Props) {
 
     {controlMode && <section className="panel control-subject-picker"><label className="library-filter-field"><span>{t("Choose subject to manage folders and uploads", "اختر المادة لإدارة مجلداتها ورفع الملفات")}</span><CustomSelect className="filter-select" value={selectedSubject} onChange={onSubjectChange} placeholder={t("Select a subject", "اختر المادة")} ariaLabel={t("Choose subject", "اختر المادة")} searchable options={[{value:"",label:t("Select a subject", "اختر المادة")},...subjects.map(subject=>({value:subject.id,label:subject.name,group:subject.term_name||undefined,meta:subject.level_name||undefined}))]}/></label></section>}
 
-    {!controlMode && <section className="library-filter-panel">
-      <div className="library-filter-heading">
-        <div className="library-filter-copy">
-          <div className="panel-title">{favoritesOnly ? t("Your saved files", "ملفاتك المحفوظة") : recentOnly ? t("Your recent activity", "نشاطك الأخير") : t("Browse your study structure", "تصفح الهيكل الدراسي")}</div>
-          <div className="section-subtitle">{favoritesOnly ? t("Filter your personal favorites by format and study type.", "صفّ مفضلاتك حسب نوع الملف والمحتوى الدراسي.") : recentOnly ? t("Filter the files you have opened recently.", "صفّ الملفات التي فتحتها مؤخرًا.") : t("Select a level, semester, and subject to narrow the library.", "حدد المستوى والفصل والمادة لتضييق محتوى المكتبة.")}</div>
-        </div>
-        <span className="pill">{filesInFolder.length} {t("files", "ملف")}</span>
+    {!controlMode && !favoritesOnly && !recentOnly && <section className="library-explorer">
+      <div className="library-explorer-top">
+        <div className="library-explorer-title"><span className="library-explorer-mark"><Layers3 size={18}/></span><div><span className="library-explorer-kicker">{t("YOUR STUDY SPACE", "مساحة دراستك")}</span><h2>{t("Explore your library", "استكشف مكتبتك")}</h2><p>{t("Move through your study levels, semesters and subjects.", "تنقّل بين المستويات والفصول والمواد بسهولة.")}</p></div></div>
+        <div className="library-explorer-search"><input value={search} onChange={event=>onSearchChange(event.target.value)} placeholder={t("Search subjects and files…","ابحث عن مادة أو ملف…")} aria-label={t("Search library","البحث في المكتبة")}/><span><BookOpen size={15}/></span></div>
       </div>
-      {!favoritesOnly && !recentOnly && <div className="library-hierarchy-picker" aria-label={t("Study structure", "الهيكل الدراسي")}>
-        <label className="hierarchy-field">
-          <span className="hierarchy-field-label">{t("Study level", "المستوى الدراسي")}</span>
-          <CustomSelect className="filter-select" value={selectedLevel} onChange={value => { onLevelChange(value); onTermChange(""); onSubjectChange(""); }} searchable options={[
-            {value:"",label:t("All levels", "كل المستويات")},
-            ...levels.map(level=>({value:level.id,label:level.name,meta:String(level.term_count ?? "")}))
-          ]}/>
-        </label>
-        <label className="hierarchy-field">
-          <span className="hierarchy-field-label">{t("Semester", "الفصل الدراسي")}</span>
-          <CustomSelect className="filter-select" value={selectedTerm} onChange={value => {
-            const term = terms.find(item => item.id === value);
-            if (value && term?.level_id) onLevelChange(term.level_id);
-            onTermChange(value);
-            onSubjectChange("");
-          }} searchable options={[
-            {value:"",label:t("All semesters", "كل الفصول")},
-            ...visibleTerms.map(term=>({value:term.id,label:term.name,meta:term.level_name||""}))
-          ]}/>
-        </label>
-        <label className="hierarchy-field">
-          <span className="hierarchy-field-label">{t("Subject", "المادة")}</span>
-          <CustomSelect className="filter-select" value={selectedSubject} onChange={value => {
-            const subject = subjects.find(item => item.id === value);
-            if (value && subject) {
-              onLevelChange(subject.level_id || "");
-              onTermChange(subject.term_id || "");
-            }
-            onSubjectChange(value);
-          }} searchable disabled={subjects.length === 0} options={[
-            {value:"",label:t("All subjects", "كل المواد")},
-            ...visibleSubjects.map(subject=>({value:subject.id,label:subject.name,meta:[subject.level_name,subject.term_name].filter(Boolean).join(" · ")}))
-          ]}/>
-        </label>
-      </div>}
-      <div className="library-filter-controls">
-        <label className="library-filter-field">
-          <span>{t("File format", "نوع الملف")}</span>
-          <CustomSelect className="filter-select" value={fileKind} onChange={onFileKindChange} ariaLabel={t("File format","نوع الملف")} options={categoryTabs.map(tab=>({value:tab.value,label:tab.label,meta:String(tab.count)}))}/>
-        </label>
-        <label className="library-filter-field">
-          <span>{t("Study content", "المحتوى الدراسي")}</span>
-          <CustomSelect className="filter-select" value={academicKind} onChange={onAcademicKindChange} ariaLabel={t("Study content","المحتوى الدراسي")} options={academicTabs.map(tab=>({value:tab.value,label:tab.label,meta:String(tab.count)}))}/>
-        </label>
+      <div className="library-explorer-section"><div className="library-explorer-label"><span className="library-step">01</span><div><b>{t("Study level","المستوى الدراسي")}</b><small>{t("Choose your level","اختر المستوى")}</small></div></div>
+        <div className="library-choice-row"><button type="button" className={selectedLevel===""?"library-choice active":"library-choice"} onClick={()=>{onLevelChange("");onTermChange("");onSubjectChange("");}}><span>{t("All levels","كل المستويات")}</span><small>{levels.length}</small></button>
+        {levels.map(level=><button type="button" key={level.id} className={selectedLevel===level.id?"library-choice active":"library-choice"} onClick={()=>{onLevelChange(level.id);onTermChange("");onSubjectChange("");}}><span>{level.name}</span><small>{Number(level.term_count||0)} {t("terms","فصول")}</small></button>)}</div>
       </div>
-      {!favoritesOnly && !recentOnly && <div className="library-filter-footer">
-        <div className="library-path">
-          <BookOpen size={13}/>
-          <span>{selectedLevel ? levels.find(item => item.id === selectedLevel)?.name : t("All levels", "كل المستويات")}</span>
-          <span className="path-separator">/</span>
-          <span>{selectedTerm ? terms.find(item => item.id === selectedTerm)?.name : t("All semesters", "كل الفصول")}</span>
-          <span className="path-separator">/</span>
-          <strong>{selectedSubject ? subjects.find(item => item.id === selectedSubject)?.name : t("All subjects", "كل المواد")}</strong>
-        </div>
-        <button className="text-link" type="button" onClick={() => { onLevelChange(""); onTermChange(""); onSubjectChange(""); onFileKindChange("all"); onAcademicKindChange("all"); onSearchChange(""); }}>{t("Clear filters", "مسح التصفية والبحث")}</button>
-      </div>}
+      <div className="library-explorer-section library-explorer-section-muted"><div className="library-explorer-label"><span className="library-step step-violet">02</span><div><b>{t("Semester","الفصل الدراسي")}</b><small>{t("Narrow your study period","حدد الفصل الدراسي")}</small></div></div>
+        <div className="library-choice-row library-term-row"><button type="button" className={selectedTerm===""?"library-choice active":"library-choice"} onClick={()=>{onTermChange("");onSubjectChange("");}}><span>{t("All semesters","كل الفصول")}</span></button>
+        {visibleTerms.map(term=><button type="button" key={term.id} className={selectedTerm===term.id?"library-choice active term-choice":"library-choice term-choice"} onClick={()=>{if(term.level_id&&term.level_id!==selectedLevel)onLevelChange(term.level_id);onTermChange(term.id);onSubjectChange("");}}><span>{term.name}</span><small>{Number(term.subject_count||0)} {t("subjects","مواد")}</small></button>)}
+        {!visibleTerms.length&&<span className="library-explorer-empty">{t("Choose a level to see its semesters.","اختر مستوى لعرض فصوله الدراسية.")}</span>}</div>
+      </div>
+      <div className="library-explorer-subjects"><div className="library-explorer-label"><span className="library-step step-amber">03</span><div><b>{t("Subjects","المواد الدراسية")}</b><small>{t("Open a subject to view its files","افتح المادة لعرض ملفاتها")}</small></div><span className="library-explorer-count">{directorySubjects.length} {t("subjects","مواد")}</span></div>
+        <div className="library-subject-grid"><button type="button" className={selectedSubject===""?"library-subject-tile selected":"library-subject-tile"} onClick={()=>onSubjectChange("")}><span className="library-subject-symbol all-symbol"><Layers3 size={18}/></span><span className="library-subject-name">{t("All subjects","كل المواد")}</span><small>{t("Browse everything","عرض كل المواد")}</small><span className="library-subject-count">{directorySubjects.reduce((sum,item)=>sum+Number(item.file_count||0),0)} {t("files","ملف")}</span></button>
+        {directorySubjects.map((subject,index)=>{const accent=subject.color||["#6c9df5","#36b99a","#b08be8","#e4a64d","#e27f9a"][index%5];return <button type="button" key={subject.id} className={selectedSubject===subject.id?"library-subject-tile selected":"library-subject-tile"} onClick={()=>{onLevelChange(subject.level_id||"");onTermChange(subject.term_id||"");onSubjectChange(subject.id);}} style={{borderInlineStart:"3px solid "+accent}}><span className="library-subject-symbol" style={{color:accent}}><BookOpen size={18}/></span><span className="library-subject-name">{subject.name}</span><small>{[subject.level_name,subject.term_name].filter(Boolean).join(" · ")||t("Unassigned","غير مصنفة")}</small><span className="library-subject-count">{Number(subject.file_count||0)} {t("files","ملف")}</span></button>})}</div>
+        {!directorySubjects.length&&<div className="library-explorer-empty">{t("No subjects match your search.","مفيش مواد مطابقة للبحث.")}</div>}
+      </div>
+      <div className="library-explorer-bottom"><div className="library-active-path"><BookOpen size={13}/><span>{selectedLevel?levels.find(item=>item.id===selectedLevel)?.name:t("All levels","كل المستويات")}</span><ChevronRight size={12}/><span>{selectedTerm?terms.find(item=>item.id===selectedTerm)?.name:t("All semesters","كل الفصول")}</span><ChevronRight size={12}/><b>{selectedSubject?subjects.find(item=>item.id===selectedSubject)?.name:t("All subjects","كل المواد")}</b></div><button className="library-clear-button" type="button" onClick={()=>{onLevelChange("");onTermChange("");onSubjectChange("");onFileKindChange("all");onAcademicKindChange("all");onSearchChange("");}}>{t("Reset","إعادة ضبط")} <X size={13}/></button></div>
     </section>}
+    {!controlMode && (favoritesOnly||recentOnly) && <section className="library-filter-panel"><div className="library-filter-heading"><div className="library-filter-copy"><div className="panel-title">{favoritesOnly?t("Your saved files","ملفاتك المحفوظة"):t("Your recent activity","نشاطك الأخير")}</div><div className="section-subtitle">{t("Filter your files by format and study type.","صفّ ملفاتك حسب النوع والمحتوى الدراسي.")}</div></div><span className="pill">{filesInFolder.length} {t("files","ملف")}</span></div><div className="library-filter-controls"><label className="library-filter-field"><span>{t("File format","نوع الملف")}</span><CustomSelect className="filter-select" value={fileKind} onChange={onFileKindChange} options={categoryTabs.map(tab=>({value:tab.value,label:tab.label,meta:String(tab.count)}))}/></label><label className="library-filter-field"><span>{t("Study content","المحتوى الدراسي")}</span><CustomSelect className="filter-select" value={academicKind} onChange={onAcademicKindChange} options={academicTabs.map(tab=>({value:tab.value,label:tab.label,meta:String(tab.count)}))}/></label></div></section>}
 
-    {!controlMode && !favoritesOnly && !recentOnly && !selectedSubject && directorySubjects.length > 0 && <section className="subject-directory">
-      <div className="subject-directory-heading">
-        <div>
-          <b>{selectedTerm ? terms.find(item => item.id === selectedTerm)?.name : selectedLevel ? levels.find(item => item.id === selectedLevel)?.name : t("Subjects", "المواد الدراسية")}</b>
-          <span>{t("Choose a subject to view its files.", "اختر مادة لعرض ملفاتها.")}</span>
-        </div>
-        <span className="subject-directory-count">{directorySubjects.length} {t("subjects", "مواد")}</span>
-      </div>
-      <div className="subject-directory-grid">
-        {directorySubjects.map(subject => <button type="button" className="subject-directory-card" key={subject.id} onClick={() => {
-          onLevelChange(subject.level_id || "");
-          onTermChange(subject.term_id || "");
-          onSubjectChange(subject.id);
-        }}>
-          <span className="subject-directory-icon"><BookOpen size={17}/></span>
-          <span className="subject-directory-copy">
-            <b>{subject.name}</b>
-            <small>{[subject.level_name, subject.term_name].filter(Boolean).join(" · ") || t("Unassigned subject", "مادة غير مصنفة")}</small>
-          </span>
-          <span className="subject-directory-files">{Number(subject.file_count || 0)} {t("files", "ملف")}</span>
-          <ArrowUpRight size={14} className="subject-directory-arrow"/>
-        </button>)}
-      </div>
-    </section>}
+
 
     {controlMode && canManage && !favoritesOnly && !recentOnly && <details className="library-manager">
       <summary>
