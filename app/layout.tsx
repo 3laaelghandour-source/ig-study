@@ -4,6 +4,7 @@ import "./globals.css";
 import "./mobile-glass.css";
 import "./library-redesign.css";
 import "./library-explorer.css";
+import "./responsive-system.css";
 import { LanguageProvider } from "@/components/language-provider";
 
 export const metadata: Metadata = {
