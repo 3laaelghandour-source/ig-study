@@ -294,7 +294,7 @@ export default function LibraryWorkspace(props: Props) {
 
   useEffect(() => {
     setPage(1);
-  }, [files, selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly, recentOnly, search]);
+  }, [files, selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly, recentOnly, search, sortBy]);
 
   async function refreshFolders() {
     if (!selectedSubject) return;
