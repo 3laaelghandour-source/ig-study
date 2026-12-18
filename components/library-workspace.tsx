@@ -131,6 +131,7 @@ export default function LibraryWorkspace(props: Props) {
   const [managerSuccess, setManagerSuccess] = useState("");
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name" | "largest">("newest");
   const [foldersLoading, setFoldersLoading] = useState(false);
   const [folderError, setFolderError] = useState("");
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
@@ -271,18 +272,29 @@ export default function LibraryWorkspace(props: Props) {
   }, [fileKind, filesInFolder, onFileKindChange, academicKind, baseFileSet, onAcademicKindChange]);
 
   useEffect(() => { setSelectedFileIds([]); setBulkFolderId("__keep__"); setBulkAcademicType(""); }, [selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly]);
-  const pageSize = 40;
+  const orderedFileSet = useMemo(() => {
+    const copy = [...visibleFileSet];
+    copy.sort((a, b) => {
+      if (sortBy === "name") return a.file_name.localeCompare(b.file_name, language === "ar" ? "ar" : "en", { numeric: true, sensitivity: "base" });
+      if (sortBy === "largest") return Number(b.size_bytes || 0) - Number(a.size_bytes || 0);
+      const dateA = new Date(a.created_at).getTime() || 0;
+      const dateB = new Date(b.created_at).getTime() || 0;
+      return sortBy === "oldest" ? dateA - dateB : dateB - dateA;
+    });
+    return copy;
+  }, [visibleFileSet, sortBy, language]);
+  const pageSize = 30;
   const [page, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(visibleFileSet.length / pageSize));
+  const pageCount = Math.max(1, Math.ceil(orderedFileSet.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleFiles = useMemo(
-    () => visibleFileSet.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [visibleFileSet, currentPage]
+    () => orderedFileSet.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [orderedFileSet, currentPage]
   );
 
   useEffect(() => {
     setPage(1);
-  }, [files, selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly, recentOnly]);
+  }, [files, selectedSubject, activeFolderId, fileKind, academicKind, favoritesOnly, recentOnly, search]);
 
   async function refreshFolders() {
     if (!selectedSubject) return;
@@ -722,7 +734,8 @@ export default function LibraryWorkspace(props: Props) {
     <div className="library-results-heading">
       <div><b>{controlMode ? t("Manage subject files", "إدارة ملفات المادة") : favoritesOnly ? t("Saved files", "الملفات المحفوظة") : recentOnly ? t("Recently opened files", "الملفات المفتوحة مؤخرًا") : t("Library contents", "محتويات المكتبة")}</b><span>{favoritesOnly ? t("Personal favorites", "مفضلاتك الشخصية") : recentOnly ? t("Your last opened study files", "آخر ملفات فتحتها") : selectedSubject ? (folderPath.length ? folderPath.map(folder => folder.name).join(" / ") : t("Subject root", "جذر المادة")) : t("All subjects", "كل المواد")}</span></div>
       <div className="library-results-tools">
-        <span className="pill">{visibleFileSet.length} {t("items", "عنصر")}</span>
+        <span className="pill">{orderedFileSet.length} {t("items", "عنصر")}</span>
+        <CustomSelect className="filter-select library-sort-select" ariaLabel={t("Sort files", "ترتيب الملفات")} value={sortBy} onChange={value => setSortBy(value as typeof sortBy)} options={[{value:"newest",label:t("Newest first","الأحدث أولًا")},{value:"oldest",label:t("Oldest first","الأقدم أولًا")},{value:"name",label:t("Name A–Z","الاسم أبجديًا")},{value:"largest",label:t("Largest first","الأكبر حجمًا")}]}/>
         {!controlMode && <div className="library-view-switch" role="group" aria-label={t("File layout", "طريقة عرض الملفات")}>
           <button type="button" className={viewMode==="grid"?"active":""} aria-pressed={viewMode==="grid"} title={t("Grid view","عرض شبكي")} onClick={()=>changeViewMode("grid")}><LayoutGrid size={14}/></button>
           <button type="button" className={viewMode==="list"?"active":""} aria-pressed={viewMode==="list"} title={t("List view","عرض قائمة")} onClick={()=>changeViewMode("list")}><ListIcon size={14}/></button>
@@ -732,7 +745,7 @@ export default function LibraryWorkspace(props: Props) {
 
     <section className="panel library-results">
       {controlMode && canEdit && selectedSubject && !favoritesOnly && !recentOnly && <div className="bulk-actions">
-        <label className="bulk-select-all"><input type="checkbox" checked={visibleFileSet.length > 0 && selectedFileIds.length === Math.min(100, visibleFileSet.length)} onChange={event => setSelectedFileIds(event.target.checked ? visibleFileSet.slice(0, 100).map(file => file.id) : [])}/><span>{t("Select files", "تحديد الملفات")}</span></label>
+        <label className="bulk-select-all"><input type="checkbox" checked={orderedFileSet.length > 0 && selectedFileIds.length === Math.min(100, orderedFileSet.length)} onChange={event => setSelectedFileIds(event.target.checked ? orderedFileSet.slice(0, 100).map(file => file.id) : [])}/><span>{t("Select files", "تحديد الملفات")}</span></label>
         {selectedFileIds.length > 0 && <>
           <span className="bulk-selected-count">{selectedFileIds.length} / 100</span>
           <CustomSelect className="filter-select bulk-select" value={bulkFolderId} onChange={setBulkFolderId} options={[{value:"__keep__",label:t("Keep current folder", "الاحتفاظ بالمجلد الحالي")},{value:"",label:t("Main folder", "المجلد الرئيسي")},...folders.map(folder=>({value:folder.id,label:folderDisplayName(folder.id,folders)}))]}/>
@@ -741,7 +754,7 @@ export default function LibraryWorkspace(props: Props) {
           <button className="text-link" type="button" onClick={() => setSelectedFileIds([])}>{t("Clear", "إلغاء التحديد")}</button>
         </>}
       </div>}
-      {visibleFileSet.length ? <div className={"file-list "+(!controlMode && viewMode==="grid" ? "file-card-grid" : "")}>{visibleFiles.map(file => {
+      {orderedFileSet.length ? <div className={"file-list "+(!controlMode && viewMode==="grid" ? "file-card-grid" : "")}>{visibleFiles.map(file => {
         const duplicateCount = Number(file.duplicate_count || 0);
         return <div className={"file-row "+(selectedFileIds.includes(file.id) ? "selected" : "")} key={file.id}>
         {controlMode && canEdit && selectedSubject && !favoritesOnly && !recentOnly && <input className="file-select-checkbox" type="checkbox" checked={selectedFileIds.includes(file.id)} onChange={event => toggleSelectedFile(file.id, event.target.checked)} aria-label={t("Select file", "تحديد الملف")}/>}
@@ -762,8 +775,8 @@ export default function LibraryWorkspace(props: Props) {
         <p>{search.trim() ? t("Try another keyword or clear the search and filters.", "جرّب كلمة بحث مختلفة أو امسح البحث والتصفية.") : favoritesOnly ? t("Mark any file with the star to keep it here.", "اضغط النجمة على أي ملف لإضافته إلى هنا.") : recentOnly ? t("Open a file from your library and it will appear here.", "افتح ملفًا من مكتبتك وسيظهر هنا.") : controlMode ? t("Upload files or choose another folder or subject.", "ارفع ملفات أو اختر مجلدًا أو مادة أخرى.") : t("Browse another subject or folder to find more study material.", "تصفح مادة أو مجلدًا آخر للعثور على ملفات دراسية.")}</p>
         {search.trim() && <button type="button" className="text-link" onClick={() => { onSearchChange(""); onFileKindChange("all"); onAcademicKindChange("all"); }}>{t("Clear search", "مسح البحث")}</button>}
       </div>}
-      {visibleFileSet.length > pageSize && <div className="library-pagination">
-        <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleFileSet.length)} {t("of", "من")} {visibleFileSet.length}</span>
+      {orderedFileSet.length > pageSize && <div className="library-pagination">
+        <span>{t("Showing", "عرض")} {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, orderedFileSet.length)} {t("of", "من")} {orderedFileSet.length}</span>
         <div>
           <button className="secondary-btn" type="button" disabled={currentPage <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>{t("Previous", "السابق")}</button>
           <span>{currentPage} / {pageCount}</span>
