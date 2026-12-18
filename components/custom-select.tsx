@@ -32,6 +32,7 @@ export default function CustomSelect({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [position, setPosition] = useState<CSSProperties>({});
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -55,24 +56,31 @@ export default function CustomSelect({
     const updatePosition = () => {
       const rect = triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const estimatedHeight = Math.min(320, visibleOptions.length * 48 + (canSearch ? 62 : 18) + 12);
-      const below = window.innerHeight - rect.bottom;
-      const above = rect.top;
-      const openUp = below < estimatedHeight && above > below;
+      const viewportHeight = window.visualViewport?.height || window.innerHeight;
+      const viewportWidth = window.visualViewport?.width || window.innerWidth;
+      const below = Math.max(0, viewportHeight - rect.bottom - 12);
+      const above = Math.max(0, rect.top - 12);
+      const estimatedHeight = Math.min(340, Math.max(150, visibleOptions.length * 43 + (canSearch ? 58 : 12)));
+      const openUp = below < Math.min(estimatedHeight, 220) && above > below;
+      const availableHeight = Math.max(120, Math.min(estimatedHeight, openUp ? above : below));
       const minWidth = className.includes("compact") ? 190 : rect.width;
-      const width = Math.min(Math.max(rect.width, minWidth), window.innerWidth - 24);
-      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-      const top = openUp
-        ? Math.max(12, rect.top - Math.min(estimatedHeight, 320) - 7)
-        : Math.min(window.innerHeight - 100, rect.bottom + 7);
-      setPosition({ position: "fixed", top, left, width, maxHeight: Math.min(320, window.innerHeight - 24), zIndex: 1000 });
+      const width = Math.min(Math.max(rect.width, minWidth), viewportWidth - 24);
+      const rtl = document.documentElement.dir === "rtl";
+      const anchor = rtl ? rect.right - width : rect.left;
+      const left = Math.max(12, Math.min(anchor, viewportWidth - width - 12));
+      const top = openUp ? Math.max(12, rect.top - availableHeight - 7) : Math.min(viewportHeight - 100, rect.bottom + 7);
+      setPosition({ position: "fixed", top, left, width, maxHeight: availableHeight, zIndex: 1000 });
     };
     updatePosition();
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
+    window.visualViewport?.addEventListener("resize", updatePosition);
+    window.visualViewport?.addEventListener("scroll", updatePosition);
     return () => {
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
+      window.visualViewport?.removeEventListener("resize", updatePosition);
+      window.visualViewport?.removeEventListener("scroll", updatePosition);
     };
   }, [open, visibleOptions.length, canSearch, className]);
 
@@ -108,6 +116,7 @@ export default function CustomSelect({
     onChange(option.value);
     setOpen(false);
     setQuery("");
+    setActiveIndex(-1);
     triggerRef.current?.focus();
   }
 
@@ -115,6 +124,35 @@ export default function CustomSelect({
     if (disabled) return;
     setOpen(current => !current);
     setQuery("");
+    setActiveIndex(Math.max(0, options.findIndex(option => option.value === value && !option.disabled)));
+  }
+
+  function handleTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        setActiveIndex(Math.max(0, options.findIndex(option => option.value === value && !option.disabled)));
+        return;
+      }
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setActiveIndex(current => {
+        let next = current;
+        for (let count = 0; count < options.length; count++) {
+          next = (next + direction + options.length) % options.length;
+          if (!options[next]?.disabled) return next;
+        }
+        return current;
+      });
+    } else if (event.key === "Enter" && open && activeIndex >= 0) {
+      event.preventDefault();
+      const option = options[activeIndex];
+      if (option) choose(option);
+    } else if (event.key === "Escape" && open) {
+      event.preventDefault();
+      setOpen(false);
+      setActiveIndex(-1);
+    }
   }
 
   const menu = open ? (
@@ -158,7 +196,8 @@ export default function CustomSelect({
                 role="option"
                 aria-selected={option.value === value}
                 disabled={option.disabled}
-                className={"custom-select-option " + (option.value === value ? "selected" : "")}
+                className={"custom-select-option " + (option.value === value ? "selected" : "") + (options[activeIndex]?.value === option.value ? " active" : "")}
+                onMouseEnter={() => setActiveIndex(options.findIndex(item => item.value === option.value))}
                 onClick={() => choose(option)}
               >
                 <span className="custom-select-option-copy">
@@ -182,15 +221,7 @@ export default function CustomSelect({
         type="button"
         className={"custom-select-trigger " + (open ? "is-open" : "")}
         onClick={toggle}
-        onKeyDown={event => {
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            if (!open) setOpen(true);
-          } else if (event.key === "Escape" && open) {
-            event.preventDefault();
-            setOpen(false);
-          }
-        }}
+        onKeyDown={handleTriggerKeyDown}
         disabled={disabled}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
