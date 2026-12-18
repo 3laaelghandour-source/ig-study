@@ -684,43 +684,39 @@ export default function LibraryWorkspace(props: Props) {
     </details>}
 
     {controlMode && canUpload && <section className="panel control-upload-panel"><div><b>{t("Upload study files", "رفع الملفات الدراسية")}</b><p className="section-subtitle">{t("Uploads are managed here, not from the browsing library.", "إدارة الرفع من هنا فقط، وليس من مكتبة العرض.")}</p></div><button className="primary-btn" type="button" disabled={!selectedSubject || !canUploadHere} onClick={() => onUpload(null, subjects.find(subject => subject.id === selectedSubject)?.name || "", null, "other", selectedSubject || null)}><UploadCloud size={15}/>{t("Upload to selected subject", "رفع إلى المادة المحددة")}</button></section>}
-    {selectedSubject && !favoritesOnly && !recentOnly && <section className="subject-folders panel">
-      <div className="subject-folders-head">
-        <div>
-          <b><Folder size={15}/> {t("Subject folders", "مجلدات المادة")}</b>
-          <div className="section-subtitle">{controlMode ? t("Create and manage folders and subfolders for this subject.", "أنشئ وأدر مجلدات وتقسيمات المادة.") : t("Browse the subject folders without changing their contents.", "تصفح مجلدات المادة من غير تعديل محتواها.")}</div>
-        </div>
-        <span className="pill">{folders.length} {t("folders", "مجلدات")}</span>
+    {selectedSubject && !favoritesOnly && !recentOnly && <section className="library-folder-strip">
+      <div className="library-folder-strip-main">
+        <div className="library-folder-strip-title"><Folder size={15}/><b>{t("Folders", "التقسيمات")}</b><span>{folders.length}</span></div>
+        <nav className="library-folder-path" aria-label={t("Folder path", "مسار المجلد")}>
+          <button type="button" className={!activeFolderId ? "current" : ""} onClick={() => chooseFolder(null)}>{t("Main", "الرئيسي")}</button>
+          {folderPath.map(folder => <span key={folder.id}><ChevronRight size={11}/><button type="button" className={folder.id === activeFolderId ? "current" : ""} onClick={() => chooseFolder(folder.id)}>{folder.name}</button></span>)}
+        </nav>
       </div>
-      <div className="folder-breadcrumbs">
-        <button type="button" className={!activeFolderId ? "current" : ""} onClick={() => chooseFolder(null)}>{subjects.find(subject => subject.id === selectedSubject)?.name || t("Subject root", "جذر المادة")}</button>
-        {folderPath.map(folder => <span key={folder.id} className="folder-crumb"><ChevronRight size={12}/><button type="button" className={folder.id === activeFolderId ? "current" : ""} onClick={() => chooseFolder(folder.id)}>{folder.name}</button></span>)}
-      </div>
+      {controlMode && canEdit && <details className="library-folder-add">
+        <summary><FolderPlus size={14}/>{t("New folder", "مجلد جديد")}</summary>
+        <form className="folder-create-row" onSubmit={createFolder}>
+          <input className="field-input" value={newFolderName} onChange={event => setNewFolderName(event.target.value)} placeholder={t("Folder name", "اسم المجلد")} maxLength={100}/>
+          <button className="primary-btn" type="submit" disabled={folderBusy || !newFolderName.trim()}><Plus size={13}/>{t("Add", "إضافة")}</button>
+          {!activeFolderId && folders.length === 0 && <button className="secondary-btn" type="button" disabled={folderBusy} onClick={() => void createStarterFolders()}>{t("Study template", "تقسيمات جاهزة")}</button>}
+        </form>
+      </details>}
       {folderError && <div className="inline-error">{folderError}</div>}
-      {controlMode && canEdit && <form className="folder-create-row" onSubmit={createFolder}>
-        <FolderPlus size={16}/>
-        <input className="field-input" value={newFolderName} onChange={event => setNewFolderName(event.target.value)} placeholder={t("New folder name", "اسم التقسيم الجديد")} maxLength={100}/>
-        <button className="primary-btn" type="submit" disabled={folderBusy || !newFolderName.trim()}><Plus size={13}/>{t("Add folder", "إضافة تقسيم")}</button>
-        {!activeFolderId && folders.length === 0 && <button className="secondary-btn" type="button" disabled={folderBusy} onClick={() => void createStarterFolders()}>{t("Create study template", "إنشاء تقسيمات جاهزة")}</button>}
-      </form>}
-      {foldersLoading ? <div className="folder-empty">{t("Loading folders…", "جارٍ تحميل التقسيمات…")}</div> :
-        childFolders.length ? <div className="folder-grid">{childFolders.map(folder => <div className="folder-card" key={folder.id}>
-          <button type="button" className="folder-open" onClick={() => chooseFolder(folder.id)}>
-            <span className="folder-card-icon"><FolderOpen size={19}/></span>
-            <span className="folder-card-copy"><b>{folder.name}</b><small>{Number(folder.child_count || 0)} {t("subfolders", "تقسيمات فرعية")} · {Number(folder.file_count || 0)} {t("files", "ملفات")}</small></span>
-            <ChevronRight size={15}/>
+      {foldersLoading ? <span className="library-folder-loading">{t("Loading folders…", "جارٍ تحميل المجلدات…")}</span> :
+        childFolders.length > 0 ? <div className="library-folder-chips">{childFolders.map(folder => <div className="library-folder-chip" key={folder.id}>
+          <button type="button" className={activeFolderId===folder.id ? "active" : ""} onClick={() => chooseFolder(folder.id)}>
+            <FolderOpen size={15}/><b>{folder.name}</b><small>{Number(folder.file_count||0)}</small><ChevronRight size={12}/>
           </button>
-          {controlMode && canEdit && <div className="folder-card-actions">
-            <button type="button" className="icon-btn" title={t("Rename", "إعادة تسمية")} onClick={() => { setRenamingFolderId(folder.id); setRenameDraft(folder.name); }}><Pencil size={13}/></button>
-            <button type="button" className="icon-btn" title={t("Delete empty folder", "حذف المجلد الفارغ")} onClick={() => void deleteFolder(folder)}><Trash2 size={13}/></button>
+          {controlMode && canEdit && <div className="library-folder-chip-actions">
+            <button type="button" className="icon-btn" title={t("Rename", "إعادة تسمية")} onClick={() => {setRenamingFolderId(folder.id);setRenameDraft(folder.name);}}><Pencil size={12}/></button>
+            <button type="button" className="icon-btn" title={t("Delete empty folder", "حذف المجلد الفارغ")} onClick={() => void deleteFolder(folder)}><Trash2 size={12}/></button>
           </div>}
-          {controlMode && renamingFolderId === folder.id && <form className="folder-rename-row" onSubmit={renameFolder}>
-            <input className="field-input" value={renameDraft} onChange={event => setRenameDraft(event.target.value)} maxLength={100} autoFocus/>
-            <button className="icon-btn" type="submit" disabled={folderBusy || !renameDraft.trim()} title={t("Save", "حفظ")}><Plus size={13}/></button>
-            <button className="icon-btn" type="button" onClick={() => setRenamingFolderId("")} title={t("Cancel", "إلغاء")}><X size={13}/></button>
+          {controlMode && renamingFolderId===folder.id && <form className="folder-rename-row" onSubmit={renameFolder}>
+            <input className="field-input" value={renameDraft} onChange={event=>setRenameDraft(event.target.value)} maxLength={100} autoFocus/>
+            <button className="icon-btn" type="submit" disabled={folderBusy||!renameDraft.trim()} title={t("Save","حفظ")}><Plus size={13}/></button>
+            <button className="icon-btn" type="button" onClick={()=>setRenamingFolderId("")} title={t("Cancel","إلغاء")}><X size={13}/></button>
           </form>}
-        </div>)}</div> : <div className="folder-empty"><Folder size={18}/>{controlMode ? t("No folders here yet. Add one to create your own sections.", "مفيش تقسيمات هنا لسه. أضف تقسيمًا جديدًا لتنظيم المادة.") : t("No folders have been added to this subject yet.", "لم تتم إضافة تقسيمات لهذه المادة بعد.")}</div>}
-      <div className="folder-footer-note">{controlMode ? (activeFolderId ? t("New subfolders will be created inside the current folder.", "أي تقسيم جديد هيتعمل داخل المجلد المفتوح حاليًا.") : t("Folders belong to this subject only. You can create as many nested levels as you need.", "كل التقسيمات دي خاصة بالمادة دي، وتقدر تعمل مستويات فرعية براحتك.")) : t("Select a folder to browse its files. No changes can be made from the library.", "اختار مجلد لعرض ملفاته. المكتبة لا تسمح بالتعديل.")}</div>
+        </div>)}</div> :
+        <span className="library-folder-empty">{controlMode ? t("No folders yet — add one only if you need it.", "مفيش مجلدات حاليًا — أضف مجلدًا عند الحاجة فقط.") : t("No subfolders in this location.", "لا توجد مجلدات فرعية في المكان ده.")}</span>}
     </section>}
 
     <div className="library-results-heading">
