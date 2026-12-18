@@ -594,7 +594,7 @@ export default function LibraryWorkspace(props: Props) {
   return <div className="library-workspace">
     <div className="page-heading">
       <div>
-        <div className="eyebrow">{controlMode ? t("Workspace management", "إدارة مساحة العمل") : t("The collection", "المكتبة الأكاديمية")}</div>
+        
         <h1 className="page-title">{controlMode ? t("Control panel", "لوحة التحكم") : favoritesOnly ? t("Favorites", "المفضلة") : recentOnly ? t("Recently opened", "الملفات الأخيرة") : t("My Library", "مكتبتي")}</h1>
         <p className="page-description">{controlMode ? t("Manage study structure, folders, and file organization separately from the library.", "تحكم في الهيكل الدراسي والمجلدات وتنظيم الملفات بعيدًا عن المكتبة.") : favoritesOnly ? t("Your saved study files, all in one place.", "الملفات الدراسية التي حفظتها في مكان واحد.") : recentOnly ? t("Quickly return to the material you opened recently.", "ارجع بسرعة للملفات اللي فتحتها مؤخرًا.") : t("Everything in one library, organized by level, semester, and subject.", "كل ملفاتك في مكتبة واحدة، مرتبة حسب المستوى والفصل الدراسي والمادة.")}</p>
       </div>
@@ -684,6 +684,17 @@ export default function LibraryWorkspace(props: Props) {
     </details>}
 
     {controlMode && canUpload && <section className="panel control-upload-panel"><div><b>{t("Upload study files", "رفع الملفات الدراسية")}</b><p className="section-subtitle">{t("Uploads are managed here, not from the browsing library.", "إدارة الرفع من هنا فقط، وليس من مكتبة العرض.")}</p></div><button className="primary-btn" type="button" disabled={!selectedSubject || !canUploadHere} onClick={() => onUpload(null, subjects.find(subject => subject.id === selectedSubject)?.name || "", null, "other", selectedSubject || null)}><UploadCloud size={15}/>{t("Upload to selected subject", "رفع إلى المادة المحددة")}</button></section>}
+    {!controlMode && !favoritesOnly && !recentOnly && !selectedSubject && <section className="subject-shelf" aria-label={t("Subjects", "المواد")}>
+      {directorySubjects.length ? <div className="subject-shelf-grid">{directorySubjects.map(subject => <button type="button" className="subject-spine" key={subject.id} style={{ "--spine": subject.color || "var(--blue)" } as React.CSSProperties} onClick={() => { onLevelChange(subject.level_id || ""); onTermChange(subject.term_id || ""); onSubjectChange(subject.id); }}>
+        <span className="subject-spine-name">{subject.name}</span>
+        <span className="subject-spine-where">{[subject.level_name, subject.term_name].filter(Boolean).join(" • ") || t("Unassigned", "غير مصنفة")}</span>
+        <span className="subject-spine-count"><b>{subject.file_count || 0}</b> {t("files", "ملف")}</span>
+      </button>)}</div> : <div className="library-empty"><div className="empty-icon"><FolderOpen size={20}/></div><b>{t("No subjects match", "مفيش مواد مطابقة")}</b><p>{t("Change the level, semester, or search to see more subjects.", "غيّر المستوى أو الفصل أو البحث لتظهر مواد أكتر.")}</p></div>}
+    </section>}
+    {!controlMode && !favoritesOnly && !recentOnly && selectedSubject && <div className="subject-current">
+      <button type="button" className="subject-back" onClick={() => onSubjectChange("")}><ChevronRight size={14}/>{t("All subjects", "كل المواد")}</button>
+      <div className="subject-current-name"><b>{subjects.find(item => item.id === selectedSubject)?.name}</b><span>{[subjects.find(item => item.id === selectedSubject)?.level_name, subjects.find(item => item.id === selectedSubject)?.term_name].filter(Boolean).join(" • ")}</span></div>
+    </div>}
     {selectedSubject && !favoritesOnly && !recentOnly && <section className="library-folder-strip">
       <div className="library-folder-strip-main">
         <div className="library-folder-strip-title"><Folder size={15}/><b>{t("Folders", "التقسيمات")}</b><span>{folders.length}</span></div>
@@ -744,7 +755,7 @@ export default function LibraryWorkspace(props: Props) {
       </div>}
       {orderedFileSet.length ? <div className={"file-list "+(!controlMode && viewMode==="grid" ? "file-card-grid" : "")}>{visibleFiles.map(file => {
         const duplicateCount = Number(file.duplicate_count || 0);
-        return <div className={"file-row "+(selectedFileIds.includes(file.id) ? "selected" : "")} key={file.id}>
+        return <div className={"file-row "+(selectedFileIds.includes(file.id) ? "selected" : "")} data-kind={fileCategory(file)} key={file.id}>
         {controlMode && canEdit && selectedSubject && !favoritesOnly && !recentOnly && <input className="file-select-checkbox" type="checkbox" checked={selectedFileIds.includes(file.id)} onChange={event => toggleSelectedFile(file.id, event.target.checked)} aria-label={t("Select file", "تحديد الملف")}/>}
         <div className="file-type">{fileIcon(file.content_type)}</div>
         <div className="file-info">
