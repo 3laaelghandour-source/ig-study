@@ -207,3 +207,22 @@ button,input,textarea,select{max-width:100%}
  .library-results-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
  .library-sort-select{grid-column:1/-1}
 }
+
+
+/* Notes: searchable without making the toolbar crowded. */
+.notes-toolbar{display:grid;grid-template-columns:minmax(190px,1fr) minmax(180px,1.2fr) auto;align-items:center;gap:10px}
+.notes-toolbar>*{min-width:0}
+.notes-search{min-height:40px}
+.note-card-heading{gap:10px;align-items:flex-start}
+.note-card-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.note-card-actions .pill{white-space:nowrap}
+@media (max-width:760px){
+ .notes-toolbar{grid-template-columns:minmax(0,1fr) auto}
+ .notes-toolbar .filter-select{grid-column:1/-1}
+ .notes-search{min-height:44px}
+}
+@media (max-width:420px){
+ .notes-toolbar{grid-template-columns:1fr}
+ .notes-toolbar .filter-select{grid-column:auto}
+ .notes-toolbar .pill{justify-self:start}
+}
